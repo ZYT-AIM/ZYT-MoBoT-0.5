@@ -15,7 +15,7 @@ $('#task-detail').append(taskLayout);
 const languages = $$('[data-en]');
 languages.forEach((el) => (el.dataset.zh = el.textContent));
 const params = new URLSearchParams(location.search);
-let language = params.get('lang') === 'en' ? 'en' : 'zh';
+let language = params.get('lang') === 'zh' ? 'zh' : 'en';
 let data = window.reportSnapshot;
 const formatScore = new Intl.NumberFormat('en-US', {
   minimumFractionDigits: 1,

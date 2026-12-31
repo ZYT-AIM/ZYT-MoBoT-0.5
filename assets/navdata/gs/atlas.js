@@ -3,7 +3,7 @@
 
 const $ = s => document.querySelector(s),
   $$ = s => Array.from(document.querySelectorAll(s));
-const en = new URLSearchParams(location.search).get('lang') === 'en';
+const en = new URLSearchParams(location.search).get('lang') !== 'zh';
 const translate = (zh, english) => en ? english : zh;
 document.documentElement.lang = translate('zh-CN', 'en');
 for (const el of $$('[data-label]')) {
