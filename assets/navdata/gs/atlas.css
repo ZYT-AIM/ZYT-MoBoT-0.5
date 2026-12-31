@@ -1,0 +1,78 @@
+@font-face {
+  font-family: 'Open Sans';
+  font-weight: 400;
+  src: url(../../fonts/OpenSans-Regular.woff2) format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Open Sans';
+  font-weight: 700;
+  src: url(../../fonts/OpenSans-Bold.woff2) format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Source Han Sans CN';
+  font-weight: 250 900;
+  src: url(../../fonts/SourceHanSansCN-page.woff2) format('woff2');
+  font-display: swap;
+}
+* { box-sizing: border-box }
+:root { --ink: #13393c; --muted:#606d6a; --edge:#d9deda; --wash:#f4f8f7; --focus:#1a6d67 }
+body { color:#141414; margin:0; background:transparent; font:13px/1.46 'Open Sans', 'Source Han Sans CN', system-ui, sans-serif }
+button { font:inherit; color:inherit; border:0; padding:0; background:none }
+button { cursor:pointer }
+button:disabled { opacity:.39; cursor:default }
+button:not(:disabled):hover { color:var(--focus) }
+:focus-visible { outline:2px solid var(--focus); outline-offset:-2px }
+[hidden] { display:none!important }
+#worldList, #layers, .view-options, #highlight {
+  display:flex; align-items:center
+}
+#worldList { gap:7px 20px; flex-wrap:wrap; justify-content:center; margin:0 0 13px }
+#worldList button { border-bottom:1px solid transparent; padding:2px 0; color:var(--muted) }
+#worldList button[aria-pressed=true] { color:var(--focus); border-color:currentColor; font-weight:600 }
+.workspace { border-radius:14px; background:var(--wash); overflow:hidden }
+#spatial { position:relative; height:100%; background-color:#f4f8f7; background-image:radial-gradient(#13393c1f .8px,transparent 1px); background-size:17px 17px }
+#orbit,#orbit canvas,#markers { position:absolute; inset:0; width:100%; height:100%; touch-action:none; user-select:none }
+#orbit { cursor:grab }
+#orbit:active { cursor:grabbing }
+#markers { pointer-events:none }
+#markers button { pointer-events:auto; position:absolute; top:0; left:0; background:#13393cea; color:white; font-size:11px; line-height:22px; padding:0 8px; border-radius:5px; max-width:min(40%,142px); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; box-shadow:0 1px 4px #13393c2e }
+#markers button[aria-pressed=true],#markers button:hover { color:white; background:var(--focus); z-index:1 }
+.view-options { position:absolute; top:10px; left:10px; right:10px; justify-content:space-between; pointer-events:none }
+#layers,#spin,.tools,#highlight { border-radius:8px; padding:3px; background:#fffffff2; pointer-events:auto; color:var(--ink); font-size:12px; box-shadow:0 1px 5px #13393c13 }
+#layers button,#spin,#highlight button { padding:4px 8px; border-radius:6px; min-height:27px }
+#spin { padding:7px 10px }
+#layers button[aria-pressed=true],#highlight button[aria-pressed=true],#spin[aria-pressed=true],.tools button[aria-pressed=true] { background:var(--focus); color:white }
+.tools { position:absolute; top:50%; transform:translateY(-50%); right:10px; display:grid; gap:1px; padding:2px }
+.tools button { width:28px; height:30px; font-size:19px; border-radius:6px }
+.tools svg { display:block; margin:auto; width:17px;height:17px; fill:none; stroke:currentColor;stroke-width:1.6 }
+#loading { position:absolute; top:48%; left:50%; transform:translate(-50%,-50%);background:#fff; padding:5px 10px; border-radius:5px }
+#highlight { position:absolute; bottom:10px; left:10px }
+#explore { display:flex; flex-direction:column; height:100dvh }
+.workspace { flex:1; min-height:0 }
+#routeStatus { position:absolute; bottom:12px; left:12px; right:12px; text-align:center; font-size:12px; pointer-events:none }
+#routeStatus:not(:empty) { width:fit-content; padding:5px 12px; border-radius:6px; background:#fffE; margin:auto }
+@media(max-width:639px) {
+  #worldList { gap:5px 13px; font-size:12px }
+}
+@media(max-width:420px) {
+  #worldList { gap:6px 10px; font-size:11px }
+  #layers button,#spin,#highlight button { font-size:11px; padding:4px 6px }
+  .view-options { left:7px;right:7px }
+  .tools { right:7px }
+  #markers button { font-size:10px; line-height:19px; padding:0 5px }
+}
+@media(max-width:320px) {
+  #worldList { gap: 5px }
+}
+
+:root[data-theme="dark"] {
+  color-scheme:dark;
+  --ink:#ecefed; --muted:#b0b9b8; --edge:#394143; --wash:#191f20; --focus:#64cdb8;
+}
+:root[data-theme="dark"] body { color:var(--ink) }
+:root[data-theme="dark"] #spatial { background-color:var(--wash); background-image:radial-gradient(#b5dad32b .8px,transparent 1px) }
+:root[data-theme="dark"] :is(#layers,#spin,.tools,#highlight,#loading,#routeStatus:not(:empty)) { background:#1c2123f2 }
+:root[data-theme="dark"] :is(#markers button[aria-pressed=true],#markers button:hover,
+  #layers button[aria-pressed=true],#highlight button[aria-pressed=true],#spin[aria-pressed=true],.tools button[aria-pressed=true]) { color:#092a24 }

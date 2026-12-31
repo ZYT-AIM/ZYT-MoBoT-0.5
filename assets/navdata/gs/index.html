@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ZYT-MoBoT-0.5 · 3DGS</title>
+  <script>
+    // Match the host's manual selection without reloading the 3D scene.
+    (() => {
+      const host = window.frameElement?.ownerDocument.documentElement;
+      const sync = () => {
+        document.documentElement.dataset.theme = host?.dataset.theme ||
+          (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      };
+      sync();
+      if (host) {
+        const observer = new MutationObserver(sync);
+        observer.observe(host, {attributeFilter: ['data-theme']});
+        addEventListener('pagehide', () => observer.disconnect(), {once:true});
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="atlas.css" />
+  <script defer src="gaussian.js"></script>
+  <script defer src="worlds.js"></script>
+  <script defer src="atlas.js"></script>
+</head>
+<body>
+  <div id="explore">
+    <div id="worldList"></div>
+    <div class="workspace">
+      <div id="spatial">
+        <div id="orbit" tabindex="0" role="group" data-label="拖动旋转，点选实例或通行区域|Drag to rotate. Pick an object or a point on the grid.">
+          <canvas id="pointCanvas"></canvas>
+          <canvas id="overlay"></canvas>
+          <div id="markers"></div>
+        </div>
+        <div class="view-options"><div id="layers"></div><button id="spin"></button></div>
+        <div class="tools">
+          <button id="above" data-label="俯视|Top view">
+            <svg viewBox="0 0 24 24"><path d="m3 8 9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg>
+          </button>
+          <button id="plus" data-label="放大|Zoom in">+</button>
+          <button id="minus" data-label="缩小|Zoom out">−</button>
+          <button id="home" data-label="复位|Reset view">↺</button>
+        </div>
+        <span id="loading" role="status"></span>
+        <div id="routeStatus" role="status" hidden></div>
+        <div id="highlight">
+          <button id="surface" aria-pressed="true" data-en="Colors">实例着色</button>
+          <button id="density" aria-pressed="false" data-en="Dense boxes">密集框</button>
+          <button id="allObjects" aria-pressed="false" data-en="All objects">全部实例</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

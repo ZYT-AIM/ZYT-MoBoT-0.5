@@ -1,0 +1,1600 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+  <head>
+    <meta name="robots" content="noindex, noarchive" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#121516" />
+    <script>
+      // Resolve the palette before the first paint, even when storage is blocked.
+      (() => {
+        const key = 'mobot-theme';
+        let choice;
+        try { choice = localStorage.getItem(key); } catch {}
+        function apply() {
+          const dark = choice !== 'light';
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+          document.querySelector('meta[name="theme-color"]').content = dark ? '#121516' : '#ffffff';
+          document.getElementById('theme-toggle')?.setAttribute('aria-pressed', dark);
+        }
+        apply();
+        addEventListener('storage', (event) => {
+          if (event.key !== key && event.key !== null) return;
+          choice = event.newValue;
+          apply();
+        });
+        document.addEventListener('DOMContentLoaded', () => {
+          apply();
+          document.getElementById('theme-toggle').onclick = () => {
+            choice = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+            apply();
+            try { localStorage.setItem(key, choice); } catch {}
+          };
+        });
+      })();
+    </script>
+    <meta
+      name="description"
+      content="ZYT-MoBoT-0.5 技术报告 · A Generalist Robot Mobility System. Explore goal-conditioned navigation, spatial reasoning and driving decisions."
+    />
+    <title>ZYT-MoBoT-0.5</title>
+    <meta property="og:title" content="ZYT-MoBoT-0.5" />
+    <link rel="icon" href="assets/images/icon.svg" />
+    <link
+      rel="preload"
+      href="assets/fonts/SourceHanSansCN-page.woff2?v=bc24ffd62"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="assets/fonts/OpenSans-Regular.woff2?v=d38909070"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="assets/styles/style.css?v=5483346b3" />
+    <link rel="stylesheet" href="assets/styles/action-lab.css?v=b6a0c3917" />
+    <link rel="stylesheet" href="assets/styles/navdata.css?v=31d68ba6c" />
+    <script defer src="assets/scripts/snapshot.js?v=617b11c46"></script>
+    <script defer src="assets/scripts/app.js?v=ee1a415cf"></script>
+    <script defer src="assets/vendor/three.min.js?v=561da64db"></script>
+    <script defer src="assets/scripts/robot.js?v=c565cd2d1"></script>
+    <script defer src="assets/scripts/action-chunks.js?v=7d351b0ca"></script>
+    <script defer src="assets/scripts/architecture.js?v=591e7e7fa"></script>
+    <script defer src="assets/scripts/motion.js?v=fe93c159b"></script>
+    <script defer src="assets/scripts/sandbox-rollouts.js?v=8b7112ca4"></script>
+    <script defer src="assets/scripts/training-film.js?v=674407b14"></script>
+    <script defer src="assets/scripts/essay.js?v=812489c90"></script>
+    <script defer src="assets/scripts/tasks.js?v=4abb07860"></script>
+    <script defer src="assets/navdata/land.js?v=ad9a574b3"></script>
+    <script defer src="assets/navdata/ego-routes.js?v=ddc6571a6"></script>
+    <script defer src="assets/navdata/image-intents.js?v=a4f3eb3ba"></script>
+    <script defer src="assets/navdata/street-marks.js?v=20a894ee5"></script>
+    <script defer src="assets/scripts/globe.js?v=2fd2677cd"></script>
+    <script defer src="assets/navdata/robot-routes.js?v=721e73215"></script>
+    <script defer src="assets/scripts/action-data.js?v=94af514ec"></script>
+    <script defer src="assets/scripts/action-lab.js?v=59911aba9"></script>
+    <script defer src="assets/scripts/navdata.js?v=91837ea4f"></script>
+  </head>
+  <body id="top">
+    <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="copy-icon" viewBox="0 0 20 20">
+        <rect x="7" y="7" width="10" height="11" rx="2"/><path d="M4 13H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v1"/>
+      </symbol>
+      <symbol id="up-right" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13" /></symbol>
+    </svg>
+    <header class="masthead">
+      <a class="brand" href="#top" aria-label="ZYT-MoBoT-0.5">
+        <img src="assets/images/zyt.svg" alt="ZYT" width="88" height="20" />
+      </a>
+      <div class="display-controls">
+        <div class="language" role="group" aria-label="语言 / Language">
+          <button lang="zh-CN" data-lang="zh" aria-pressed="true" aria-label="中文">中</button>
+          <button lang="en" data-lang="en" aria-pressed="false" aria-label="English">EN</button>
+        </div>
+        <button id="theme-toggle" type="button" aria-label="夜间模式" title="夜间模式" aria-pressed="true">
+          <svg class="moon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20.7 14.6A9 9 0 0 1 9.4 3.3 9 9 0 1 0 20.7 14.6Z"/>
+          </svg>
+          <svg class="sun" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="4.25"/>
+            <path d="M12 1.8v2.4m0 15.6v2.4M1.8 12h2.4m15.6 0h2.4M4.8 4.8l1.7 1.7m11 11 1.7 1.7m0-14.4-1.7 1.7m-11 11-1.7 1.7"/>
+          </svg>
+        </button>
+      </div>
+      <a class="api-trial" href="#access-preview" data-en="Try the API">申请试用api</a>
+    </header>
+    <main id="opening">
+      <div id="report" class="report-intro">
+        <div class="title-block">
+          <time datetime="2026-12-31" data-en="December 31, 2026">2026年12月31日</time>
+          <h1>
+            <span data-en="Introducing ZYT-MoBoT-0.5">认识 ZYT-MoBoT-0.5</span>
+            <span data-en="A Generalist Robot Mobility System">通用机器人移动系统</span>
+          </h1>
+          <figure class="epigraph">
+            <blockquote cite="https://classics.mit.edu/Aristotle/nicomachaen.3.iii.html">
+              <p data-en="“... actions are for the sake of things other than themselves.”">“行动的目的，在行动之外。”</p>
+            </blockquote>
+            <figcaption>
+              <span data-en="— Aristotle,">—— 亚里士多德</span>
+              <cite data-en="Nicomachean Ethics, III.3">《尼各马可伦理学》</cite>
+            </figcaption>
+          </figure>
+        </div>
+        <section id="rethinking">
+          <h2 data-en="Rethinking mobility">重新思考移动智能</h2>
+          <p class="intro-scene">
+            <span data-en="“Take a photo of me with the mascot holding a burger.”">「帮我和举着汉堡的公仔拍张照。」</span>
+            <span data-en="The robot moves in to check the burger, then backs up to frame you both.">机器人走近，确认公仔手里拿着汉堡。再退几步，让你和公仔都完整入镜。</span>
+          </p>
+          <p class="intro-scene">
+            <span data-en="“Find a meeting room for eight people.”">「找一间能坐下八个人的会议室。」</span>
+            <span data-en="The robot moves past the doorway to count the chairs. It sees only four and keeps looking.">机器人走进门，数了数桌边的椅子。只有四把，它便继续找下一间。</span>
+          </p>
+        </section>
+        <figure id="overview-film" aria-labelledby="overview-title">
+          <div class="film-screen">
+            <video id="overview-video" controls playsinline preload="none" width="2560" height="1440"
+              aria-labelledby="overview-title" poster="assets/overview/crossing.jpg?v=0fb430c03">
+              <source media="(max-width: 680px)" src="assets/overview/zyt-mobot-0.5-720p.mp4?v=e6338f576" type="video/mp4" />
+              <source src="assets/overview/zyt-mobot-0.5.mp4?v=4e32af00a" type="video/mp4" />
+              <track kind="subtitles" srclang="zh" label="中文 · 画面翻译" src="assets/overview/overview.zh.vtt?v=fbf776143" />
+            </video>
+            <button class="film-cover" type="button" aria-controls="overview-video" hidden>
+              <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><path d="M19 15v18l14-9z"/></svg>
+              <span id="overview-title" data-en="Overview">视频概览</span>
+              <time datetime="PT2M30S">02:30</time>
+            </button>
+          </div>
+        </figure>
+      </div>
+      <section id="real-world" aria-labelledby="demo-heading">
+        <div class="demo-header" id="beyond">
+          <h2 id="demo-heading"><span id="highlight-title" data-en="Highlights">精选看点</span></h2>
+          <a class="demo-jump" href="#tasks-title" data-en="View all tasks">查看全部任务</a>
+        </div>
+        <div id="demo-highlights" class="demo-highlights" role="group" aria-labelledby="demo-heading">
+          <button type="button" id="long-delivery" data-moment="delivery-indoor" data-time="60" aria-controls="demo-video" data-en="Long-range outdoor-to-indoor delivery">跨室内外长程配送</button>
+          <button type="button" id="same-door" data-moment="meeting" data-time="26" aria-controls="demo-video" data-en="Find a free meeting room">找空闲会议室</button>
+          <button type="button" id="framing-photo" data-moment="burger-photo" data-time="28" aria-controls="demo-video" data-en="Frame a photo">找角度拍照</button>
+        </div>
+        <div class="demo-layout">
+          <p class="highlight-guide" data-guide="delivery-indoor" hidden>
+            <strong data-en="Deliver a meal to the gates on level 7">把外卖送到七楼闸机口</strong>
+            <span data-cue="0" data-en="Follow the map to Lepu East Tower.">沿地图路线前往乐普大厦东塔。</span>
+            <span data-cue="60" data-en="Cross the street and look for the entrance on the other side.">穿过斑马线，寻找街对面的大厦入口。</span>
+            <span data-cue="69" data-en="Follow the lit glass facade to the lobby.">沿亮灯的玻璃外墙找到大堂入口。</span>
+            <span data-cue="85.5" data-en="Match the elevator in the lobby to the photo at top left.">对照左上角的照片，找到指定的换乘电梯。</span>
+            <span data-cue="102" data-en="Enter the elevator and turn to face the doors.">进入电梯，转身面向电梯门。</span>
+            <span data-cue="110" data-en="On level 7, look for the gates with blue lights.">到达七楼，寻找亮着蓝灯的闸机。</span>
+          </p>
+          <p class="highlight-guide" data-guide="meeting" hidden>
+            <strong data-en="Find an empty room for eight">找一间能坐下 8 人的空会议室</strong>
+            <span data-cue="0" data-en="Look for a room where everyone can sit together.">沿走廊寻找能让大家坐在一起的房间。</span>
+            <span data-cue="26" data-en="The view is blocked. Check the seats inside 17-10.">门口看不全座位，进 17-10 确认。</span>
+            <span data-cue="34" data-en="Only four chairs are visible. Try the next room.">只看到 4 把椅子，继续找下一间。</span>
+            <span data-cue="43" data-en="Back in the corridor, check nearby rooms.">回到走廊，查看相邻的会议室。</span>
+            <span data-cue="55" data-en="Check both ends of the table in 17-12.">进 17-12，查看长桌两端的座位。</span>
+            <span data-cue="62" data-en="Four chairs here, too. Look beyond reception.">这里也只看到 4 把，换到接待台另一侧。</span>
+            <span data-cue="88" data-en="Move closer to count the orange chairs.">靠近橙色座椅，确认能坐多少人。</span>
+          </p>
+          <p class="highlight-guide" data-guide="burger-photo" hidden>
+            <strong data-en="Take a photo of me with the mascot">帮我和举着汉堡的公仔合影</strong>
+            <span data-cue="0" data-en="Look for the mascot holding a burger.">沿店面寻找举着汉堡的公仔。</span>
+            <span data-cue="17" data-en="The burger is clear up close, but the mascot is cropped.">近看能认出汉堡，但镜头装不下整个公仔。</span>
+            <span data-cue="28" data-en="Back up to make room for both subjects in the frame.">往后退几步，给人和公仔都留出空间。</span>
+            <span data-cue="39" data-en="Shift sideways to include the base of the mascot.">调整角度，往侧面挪，让公仔的底座也入镜。</span>
+            <span data-cue="53" data-en="Both subjects now fit, from the burger down to the base.">人和公仔完整同框，汉堡和底座都看得见。</span>
+          </p>
+          <div class="demo-player">
+            <div class="demo-screen">
+              <video id="demo-video" muted playsinline loop preload="none" aria-label="精选看点"></video>
+              <div class="demo-captions" aria-hidden="true"></div>
+              <div class="demo-translation" lang="en" aria-hidden="true" hidden>
+                <div class="translated-log">
+                  <div class="film-instruction">
+                    <span class="film-heading">Instruction</span>
+                    <strong></strong>
+                  </div>
+                  <div class="film-decisions">
+                    <span class="film-heading">Current decision</span>
+                    <ol></ol>
+                  </div>
+                  <p></p>
+                  <span class="film-heading">Camera views</span>
+                </div>
+                <div class="translated-cameras"><span>Left</span><span>Front</span><span>Right</span><span>Rear</span></div>
+              </div>
+            </div>
+            <div class="demo-controls">
+              <button type="button" class="demo-play" aria-controls="demo-video" aria-label="播放">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path class="pause" d="M6 4h4v16H6zm8 0h4v16h-4z" />
+                  <path class="play" d="M6 3v18l15-9z" />
+                </svg>
+              </button>
+              <span class="demo-time">00:00</span>
+              <input type="range" min="0" max="1" value="0" step="0.01" aria-label="播放进度" aria-controls="demo-video" />
+              <span class="demo-duration"></span>
+              <div class="demo-language" role="group" aria-label="语言 / Language">
+                <button type="button" data-lang="zh" lang="zh-CN" aria-pressed="true" aria-label="中文">中</button>
+                <button type="button" data-lang="en" lang="en" aria-pressed="false" aria-label="English">EN</button>
+              </div>
+              <button type="button" class="demo-fullscreen" aria-label="全屏" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path class="expand" d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" />
+                  <path class="shrink" d="M9 3v6H3m18 0h-6V3m0 18v-6h6M3 15h6v6" />
+                </svg>
+              </button>
+            </div>
+            <p class="demo-error" role="status" hidden data-en="Video unavailable. Select another task or retry.">视频加载失败，请重试或选择其他任务。</p>
+          </div>
+          <div class="demo-notes">
+            <div class="demo-notes-heading">
+              <h3 id="demo-note-title" data-en="Walkthrough">任务解读</h3>
+              <span data-en="Select a step to jump to it">点击步骤跳转</span>
+            </div>
+            <ol aria-labelledby="demo-note-title"></ol>
+            <template id="photo-views">
+              <img data-step-start="28" src="assets/gallery/frames/photo-30.jpg?v=f12053731" alt="" />
+              <img data-step-start="39" src="assets/gallery/frames/photo-45.jpg?v=58b24702a" alt="" />
+              <img data-step-start="53" src="assets/gallery/frames/photo-54.jpg?v=6366f3367" alt="" />
+            </template>
+          </div>
+        </div>
+        <template id="demo-records">
+          <div data-track="barley-water">
+            <img data-at="0" data-frame="0" data-src="assets/gallery/frames/barley-water-0.jpg?v=00f5d388c" data-clock="21:18:43"
+              alt="原地转 -145°" data-alt-en="Turn −145° in place."
+              data-reason="要找瓶装薏米水。后方玻璃隔间旁有分类垃圾桶，后方画面右缘的白色柜体被截断，先转向看清柜体及附近是否有饮料。"
+              data-reason-en="The target is bottled Job’s tears water. Recycling bins stand by the glass partition behind us. The rear view cuts off a white cabinet on the right. Turn to check the cabinet and nearby area for drinks." />
+            <img data-at="3.3" data-frame="98" data-src="assets/gallery/frames/barley-water-99.jpg?v=956f7d071" data-clock="21:19:02"
+              alt="沿白墙与工位之间的通道寻找瓶装薏米水" data-alt-en="Look for bottled Job’s tears water between the white wall and the desks."
+              data-reason="白色柜体近看是分类垃圾桶。前方白墙与工位之间有连续通道，尽头可见玻璃门，先沿通道查看附近是否有饮料售卖点。"
+              data-reason-en="Up close, the white cabinet turns out to be recycling bins. The aisle between the white wall and the desks leads to a glass door. Follow it and look for a place selling drinks." />
+            <img data-at="29.7" data-frame="891" data-src="assets/gallery/frames/barley-water-891.jpg?v=5254a51b7" data-clock="21:19:29"
+              alt="抵达前方玻璃隔间入口" data-alt-en="Approach the entrance to the glass partition ahead."
+              data-reason="前方玻璃隔间内可见亮灯的玻璃门柜，比工位更值得优先查看。沿白墙旁通道到玻璃隔间入口，确认柜内是否有瓶装饮料。"
+              data-reason-en="A lit glass-fronted cabinet inside the room ahead looks more promising than the desks. Follow the white wall to the entrance and check the cabinet for bottled drinks." />
+            <img data-at="41.2" data-frame="1236" data-src="assets/gallery/frames/barley-water-1236.jpg?v=558b4716b" data-clock="21:19:40"
+              alt="穿过右侧敞开的玻璃门口" data-alt-en="Go through the open glass door on the right."
+              data-reason="右侧玻璃门已敞开，门内可见桌椅和亮灯饮料柜。穿过门口即可从室内接近柜体，查看瓶装饮品。"
+              data-reason-en="The glass door on the right is open. Tables, chairs and a lit drinks fridge are visible inside. Go through the doorway to get closer and check the bottles." />
+            <img data-at="59.1" data-frame="1771" data-src="assets/gallery/frames/barley-water-1773.jpg?v=9be90799c" data-clock="21:19:58"
+              alt="抵达休息区左侧的三联饮料柜" data-alt-en="Approach the three-door drinks fridge on the left of the lounge."
+              data-reason="已进入休息区。左侧饮料柜里可见多排瓶装饮品，但标签还看不清；先接近中间柜门核对。"
+              data-reason-en="Inside the lounge, the fridge on the left holds rows of bottles. The labels are still hard to read. Move closer to the middle door to check." />
+            <img data-at="78.3" data-frame="2349" data-src="assets/gallery/frames/barley-water-2349.jpg?v=a82acf783" data-clock="21:20:17"
+              alt="抵达三联饮料柜的中间柜门" data-alt-en="Move to the middle fridge door."
+              data-reason="柜门近景中，中间柜内第二层有一排浅绿标签、琥珀色液体的瓶装饮品，外观符合薏米水，但字样仍模糊。到该柜门前进一步核对。"
+              data-reason-en="The second shelf of the middle fridge holds a row of amber drinks with pale green labels. They look like Job’s tears water, but the text is still blurry. Move up to the door to verify." />
+            <img data-at="82.3" data-frame="2467" data-src="assets/gallery/frames/barley-water-2469.jpg?v=c2af73f2c" data-clock="21:20:21"
+              alt="抵达中间饮料柜最下层的薏米水" data-alt-en="Approach the Job’s tears water on the bottom shelf of the middle fridge."
+              data-reason="近景中，中间柜门最下层两瓶白色瓶身可辨认出“薏米水”，不是先前看到的浅绿标签饮品。从柜前可达地面接近这两瓶。"
+              data-reason-en="Up close, two white bottles on the bottom shelf of the middle fridge read “Job’s tears water.” The pale green labels were a false lead. Approach the two bottles from the clear floor in front of the fridge." />
+          </div>
+          <div data-track="meeting">
+            <img data-at="0" data-frame="0" data-src="assets/gallery/frames/meeting-0.jpg?v=3fd35ae5c" data-clock="23:30:45"
+              alt="抵达前方右侧玻璃隔间入口" data-alt-en="Approach the glass enclosure ahead on the right."
+              data-reason="要找能容纳8人的会议室。前方右侧有玻璃隔间，门边可见墙面面板，但磨砂玻璃挡住了室内布局；先到入口外核查。"
+              data-reason-en="We need a meeting room for eight. The glass room ahead on the right has a wall panel by the door, but frosted glass obscures the layout. Check from the entrance." />
+            <img data-at="8.2" data-frame="244" data-src="assets/gallery/frames/meeting-246.jpg?v=bbd6ce5f2" data-clock="23:31:06"
+              alt="沿前方玻璃隔间外的走廊寻找会议室" data-alt-en="Search the corridor outside the glass partitions for a meeting room."
+              data-reason="右侧玻璃门内是多张小桌和分散座椅的休息区，不是典型的会议桌布局。前方走廊仍沿玻璃隔间延伸，继续查看相邻入口和标识。"
+              data-reason-en="The small tables and scattered chairs behind the glass door on the right suggest a lounge. The corridor continues along the glass partitions. Check nearby entrances and signs." />
+            <img data-at="20" data-frame="600" data-src="assets/gallery/frames/meeting-600.jpg?v=5cd111c65" data-clock="23:31:29"
+              alt="抵达接待台对面的玻璃房入口" data-alt-en="Approach the glass room opposite reception."
+              data-reason="右侧接待台对面的玻璃房内可见会议桌边缘和成排办公椅，门柱有标牌。先到这间房的入口外，核对室内座位。"
+              data-reason-en="The glass room opposite the reception desk on the right has a sign on the doorpost. A conference table and rows of office chairs are partly visible. Check the seats from the entrance." />
+            <img data-at="25.6" data-frame="768" data-src="assets/gallery/frames/meeting-768.jpg?v=809e347af" data-clock="23:31:41"
+              alt="穿过 17-10 会议室门口" data-alt-en="Enter meeting room 17-10."
+              data-reason="已到17-10门外，近景可见会议桌、显示屏和几把椅子，但门柱和桌椅遮住了部分座位。经敞开的门口到室内空地，查看整张桌子的座位数。"
+              data-reason-en="From the door of 17-10, the table, screen and several chairs are visible. The doorpost and furniture hide some seats. Move through the open door to a clear spot and count seats around the whole table." />
+            <img data-at="32.2" data-frame="964" data-src="assets/gallery/frames/meeting-966.jpg?v=70b7fa2a1" data-clock="23:31:54"
+              alt="抵达接待台旁走廊的下一间玻璃会议室门口" data-alt-en="Approach the next glass meeting room along the corridor by reception."
+              data-reason="17-10的会议桌周围可见座位不足8个。接待台旁走廊还有一间带独立门牌和显示屏的玻璃会议室，先到那间房门外核查。"
+              data-reason-en="Fewer than eight seats are visible around the table in 17-10. Another glass meeting room in the corridor by reception has its own sign and screen. Check from its doorway." />
+            <img data-at="33.5" data-frame="1004" data-src="assets/gallery/frames/meeting-1005.jpg?v=a037e0105" data-clock="23:31:56"
+              alt="原地转 180°" data-alt-en="Turn 180° in place."
+              data-reason="这间房的会议桌周围可见四把椅子，座位不足8个。接待台旁走廊还有带门牌的玻璃会议室，先转向身后的门口，再沿走廊查看下一间。"
+              data-reason-en="Only four chairs are visible around the table, too few for eight guests. More glass rooms with signs line the corridor by reception. Turn toward the door behind us, then check the next room." />
+            <img data-at="39.1" data-frame="1172" data-src="assets/gallery/frames/meeting-1173.jpg?v=3f99e9344" data-clock="23:32:08"
+              alt="穿过当前小会议室通往接待区的门口" data-alt-en="Leave the small meeting room through the door to reception."
+              data-reason="转向后，右侧可见通往接待区的敞开门口和门外地面。先回到走廊，再查看相邻玻璃会议室。"
+              data-reason-en="After the turn, the open doorway to reception and the floor beyond are visible on the right. Return to the corridor and check the next glass meeting room." />
+            <img data-at="43" data-frame="1288" data-src="assets/gallery/frames/meeting-1290.jpg?v=e9bd568d6" data-clock="23:32:15"
+              alt="抵达接待台旁走廊的下一间玻璃会议室门口" data-alt-en="Approach the next glass meeting room along the corridor by reception."
+              data-reason="已回到接待区。右侧走廊可见下一间玻璃会议室的独立门牌和玻璃门，沿走廊到该门外查看座位。"
+              data-reason-en="Back at reception, the next meeting room’s sign and glass door are visible down the corridor on the right. Follow the corridor to check the seating from outside the door." />
+            <img data-at="49.6" data-frame="1487" data-src="assets/gallery/frames/meeting-1488.jpg?v=24224ad70" data-clock="23:32:29"
+              alt="抵达 17-11 会议室靠长凳一端的玻璃门" data-alt-en="Go to the glass door of room 17-11 near the bench."
+              data-reason="已到17-11门外，能看到会议桌和显示屏，但磨砂玻璃和门框挡住了部分座位。沿走廊到同一房间靠长凳一端的玻璃门外，从另一段玻璃看座位布局。"
+              data-reason-en="At 17-11, the table and screen are visible, but frosted glass and the doorframe hide some seats. Follow the corridor to the glass door by the bench for another view of the seating." />
+            <img data-at="53.5" data-frame="1604" data-src="assets/gallery/frames/meeting-1605.jpg?v=2b449895b" data-clock="23:32:36"
+              alt="抵达 17-12 会议室门口" data-alt-en="Go to the entrance of room 17-12."
+              data-reason="靠长凳一端的磨砂玻璃仍挡住桌面，但前方右侧门柱可见17-12编号，旁边有敞开的入口和连续的地毯。到17-12门口从开口查看室内。"
+              data-reason-en="Frosted glass by the bench still hides the table. Ahead on the right, a doorpost reads 17-12 and the carpet continues through an open doorway. Look inside from the entrance." />
+            <img data-at="55.1" data-frame="1653" data-src="assets/gallery/frames/meeting-1653.jpg?v=ab82d2a29" data-clock="23:32:40"
+              alt="穿过 17-12 会议室门口" data-alt-en="Enter meeting room 17-12."
+              data-reason="17-12门内可见会议桌和显示屏，但门柱和门扇仍挡住桌子两端。经敞开的门口到室内空地，核对两侧座位。"
+              data-reason-en="The table and screen are visible in 17-12, but the door and doorpost still block both ends of the table. Move through the doorway to a clear spot and check the seats on both sides." />
+            <img data-at="61.1" data-frame="1833" data-src="assets/gallery/frames/meeting-1833.jpg?v=2b845a129" data-clock="23:32:52"
+              alt="原地转 180°" data-alt-en="Turn 180° in place."
+              data-reason="17-12的会议桌周围可见四把椅子，座位不足8人。接待台旁这一排已查到走廊尽头，下一处可查的路线在接待台另一侧，先转向身后的门口。"
+              data-reason-en="The table in 17-12 has four visible chairs, too few for eight. This row of rooms ends here. The next route is on the other side of reception. Turn toward the doorway behind us." />
+            <img data-at="65.7" data-frame="1970" data-src="assets/gallery/frames/meeting-1971.jpg?v=246efe65a" data-clock="23:33:01"
+              alt="穿过 17-12 会议室通往接待区的门口" data-alt-en="Exit room 17-12 toward reception."
+              data-reason="已转向接待区，前方偏右可见敞开的门口和门外地面。回到走廊后查看接待台另一侧的通道。"
+              data-reason-en="Facing reception, the open doorway and floor beyond are visible just to the right. Return to the corridor and check the passage on the other side of the desk." />
+            <img data-at="71.2" data-frame="2135" data-src="assets/gallery/frames/meeting-2136.jpg?v=a63552c6b" data-clock="23:33:12"
+              alt="抵达接待台左端的通道口" data-alt-en="Approach the passage on the left of the reception desk."
+              data-reason="接待台这一侧的三间会议室座位都不足8人。接待台左端有通往另一片玻璃隔间区域的开口，先到通道口看清里面的房间。"
+              data-reason-en="All three meeting rooms on this side of reception seat fewer than eight. A passage at the left end of the desk leads to more glass rooms. Move to the entrance for a clearer view." />
+            <img data-at="82.5" data-frame="2475" data-src="assets/gallery/frames/meeting-2475.jpg?v=9f3ce7248" data-clock="23:33:34"
+              alt="沿接待台背墙旁的通道寻找可容纳 8 人的会议室" data-alt-en="Look for a room for eight along the passage behind reception."
+              data-reason="已到接待台左端，右侧可见通道沿接待台背墙延伸，墙后还有玻璃隔间。沿这条通道查看隔间入口。"
+              data-reason-en="At the left end of reception, a passage on the right runs along the back wall. More glass rooms lie behind it. Follow the passage to check their entrances." />
+            <img data-at="88.2" data-frame="2645" data-src="assets/gallery/frames/meeting-2646.jpg?v=fac315ca5" data-clock="23:33:46"
+              alt="抵达前方右侧橙色座椅房间的入口" data-alt-en="Approach the room with orange chairs ahead on the right."
+              data-reason="右侧17-01门内可见小桌和少量座椅。前方右侧另有带门牌的玻璃房，能看到橙色座椅，但桌子和座位被门框挡住，先到该门外核查。"
+              data-reason-en="Room 17-01 on the right has a small table and a few chairs. Another glass room ahead on the right has a sign and orange chairs. The doorframe obscures the table and seating, so check from the doorway." />
+            <img data-at="91.9" data-frame="2756" data-src="assets/gallery/frames/meeting-2757.jpg?v=d540f3e2e" data-clock="23:33:53"
+              alt="抵达橙色座椅会议室门口" data-alt-en="Go to the meeting room with orange chairs."
+              data-reason="右侧敞开的门内可见长会议桌和成排的橙色座椅，近侧和远侧都有座位，但门柱挡住了桌子一端。到门口外从开口核对总座位数。"
+              data-reason-en="Through the open door on the right, rows of orange chairs line both sides of a long conference table. The doorpost hides one end. Move to the doorway to count all the seats." />
+          </div>
+          <div data-track="snack-delivery">
+            <img data-at="0" data-frame="0" data-src="assets/gallery/frames/snack-delivery-0.jpg?v=559fb9f64" data-clock="23:48:35"
+              alt="抵达前方走廊右侧有亮灯柜的玻璃门" data-alt-en="Approach the glass door with a lit cabinet on the right side of the corridor."
+              data-reason="要先找零食间。前方走廊右侧的玻璃门内可见成排亮灯柜，外观像饮料冷柜，是当前最相关的候选。"
+              data-reason-en="First, find the snack room. A row of lit cabinets behind a glass door on the right looks like drinks fridges. This is the most promising place to check." />
+            <img data-at="5.3" data-frame="158" data-src="assets/gallery/frames/snack-delivery-159.jpg?v=8ca3941c9" data-clock="23:48:50"
+              alt="穿过零食间的玻璃门口" data-alt-en="Pass through the snack room’s glass doorway."
+              data-reason="近景可见门内饮料冷柜、置物架和桌椅，已确认是零食间。两扇玻璃门之间有敞开的入口，可直接进去取零食。"
+              data-reason-en="The drinks fridges, shelves, tables and chairs confirm this is the snack room. The space between the two glass doors is open. Go in to get the snacks." />
+            <img data-at="11.2" data-frame="334" data-src="assets/gallery/frames/snack-delivery-336.jpg?v=ae53ca69b" data-clock="23:49:02"
+              alt="抵达零食间冷柜旁的零食架" data-alt-en="Approach the snack shelf beside the fridge."
+              data-reason="已穿过玻璃门，走廊在身后。左侧冷柜旁有摆放袋装食品的置物架，先到架前取零食。"
+              data-reason-en="Through the glass door, the corridor is now behind us. A shelf beside the fridge on the left holds bags of food. Go to the shelf for snacks." />
+            <img data-at="15.7" data-frame="470" data-src="assets/gallery/frames/snack-delivery-471.jpg?v=5e7e1e86c" data-clock="23:49:11"
+              alt="穿过零食间的玻璃门口" data-alt-en="Pass through the snack room’s glass doorway."
+              data-reason="已到冷柜旁的零食架前，近景可见架上摆放的袋装零食。取零食的操作按约定跳过；接下来从身后的敞开玻璃门离开零食间，找1710。"
+              data-reason-en="Bags of snacks are visible up close on the shelf beside the fridge. Skip the pickup as agreed. Exit through the open glass door behind us and look for room 1710." />
+            <img data-at="17.3" data-frame="518" data-src="assets/gallery/frames/snack-delivery-519.jpg?v=a26570943" data-clock="23:49:14"
+              alt="原地转 -170°" data-alt-en="Turn −170° in place."
+              data-reason="仍在零食架旁，尚未出门。敞开门口在身后，先原地转向门口，再离开零食间。"
+              data-reason-en="Still beside the snack shelf inside the room. The open doorway is behind us. Turn in place to face it before leaving." />
+            <img data-at="21.4" data-frame="641" data-src="assets/gallery/frames/snack-delivery-642.jpg?v=e24e6ce73" data-clock="23:49:22"
+              alt="穿过零食间的玻璃门口" data-alt-en="Pass through the snack room’s glass doorway."
+              data-reason="转向后，左侧可见两扇玻璃门之间的敞开入口及门外走廊。沿入口中间的空地穿出，避开门口旁的人。"
+              data-reason-en="After the turn, the opening between the two glass doors and the corridor beyond are visible on the left. Use the clear space in the middle to avoid the person by the door." />
+            <img data-at="28.9" data-frame="867" data-src="assets/gallery/frames/snack-delivery-867.jpg?v=52bce64d1" data-clock="23:49:37"
+              alt="抵达右侧长走廊入口" data-alt-en="Go to the long corridor on the right."
+              data-reason="已回到走廊。右侧长走廊有连续的房间入口，左侧近端则通向玻璃门和电梯样区域。先沿右侧长走廊查看房号，寻找1710。"
+              data-reason-en="Back in the corridor, a row of doors stretches to the right. The left leads to a glass door and what looks like an elevator area. Check room numbers on the right for 1710." />
+            <img data-at="33.8" data-frame="1012" data-src="assets/gallery/frames/snack-delivery-1014.jpg?v=00b013a7e" data-clock="23:49:47"
+              alt="沿右侧长走廊寻找 1710 会议室" data-alt-en="Look for meeting room 1710 along the corridor on the right."
+              data-reason="已到零食间外的交汇处。右侧长走廊沿玻璃隔墙延伸，近处木门旁有门牌，优先沿这条走廊查看房号。"
+              data-reason-en="At the junction outside the snack room, the right corridor follows a glass partition. A sign hangs by a nearby wooden door. Check room numbers along this corridor first." />
+            <img data-at="45.3" data-frame="1359" data-src="assets/gallery/frames/snack-delivery-1359.jpg?v=ed83bc99f" data-clock="23:50:10"
+              alt="抵达接待区旁玻璃办公室的门牌" data-alt-en="Approach the room sign on the glass office by reception."
+              data-reason="右侧长走廊已走到接待区交汇处。右侧玻璃办公室的门边有一块可定位的标牌，先核查这个近处候选的房号。"
+              data-reason-en="The long corridor meets the reception area. A sign is visible beside the glass office door on the right. Check this nearby room number first." />
+          </div>
+          <div data-track="restroom">
+            <img data-at="0" data-frame="0" data-src="assets/gallery/frames/restroom-0.jpg?v=cd6ef2cf7" data-clock="10:30:42"
+              alt="抵达前方立柱旁的通道交汇处" data-alt-en="Move to the junction by the pillar ahead."
+              data-reason="当前没有可确认的厕所标识。前方有顶通道沿玻璃店面通向立柱旁的开阔处，可先到交汇处查看入口和指示。"
+              data-reason-en="No clear restroom sign yet. The covered walkway along the glass storefronts opens up by a pillar. Check that junction for entrances and signs." />
+            <img data-at="15.6" data-frame="466" data-src="assets/gallery/frames/restroom-468.jpg?v=e8fc917e0" data-clock="10:31:16"
+              alt="抵达男女卫生间图标旁的通道入口" data-alt-en="Approach the passage beside the restroom signs."
+              data-reason="前方转角墙上的男女图标指向左侧有顶通道，图标下方有盆栽，通道在盆栽左侧。"
+              data-reason-en="The restroom symbols on the corner wall point left to a covered walkway. The passage is to the left of the potted plant below the sign." />
+            <img data-at="18.5" data-frame="554" data-src="assets/gallery/frames/restroom-555.jpg?v=2b78c6aaf" data-clock="10:31:22"
+              alt="沿男女卫生间箭头指向的有顶通道寻找厕所入口" data-alt-en="Follow the restroom arrow along the covered walkway to find the entrance."
+              data-reason="已看清墙上的男女卫生间图标和向左的箭头。入口在盆栽左侧，沿这条有顶通道继续，不转入右侧玻璃店面走廊。"
+              data-reason-en="The restroom symbols and left arrow are clear now. Take the covered walkway left of the plant. Avoid the corridor by the glass storefronts on the right." />
+            <img data-at="33.5" data-frame="1004" data-src="assets/gallery/frames/restroom-1005.jpg?v=69e13a99e" data-clock="10:31:52"
+              alt="抵达消防栓旁的窄廊交汇处" data-alt-en="Move to the narrow junction by the fire hydrant."
+              data-reason="已进入箭头所指的通道。右侧消防栓旁有一条带门洞的窄廊，近侧墙遮住了部分入口；先到交汇处看清，不直接进入任何门洞。"
+              data-reason-en="The arrow led here. A narrow hall with doorways runs past the fire hydrant on the right. The near wall blocks part of the entrance. Check from the junction before entering any doorway." />
+            <img data-at="37.7" data-frame="1129" data-src="assets/gallery/frames/restroom-1131.jpg?v=1394eee7d" data-clock="10:32:01"
+              alt="沿挂有海报的窄廊寻找厕所入口" data-alt-en="Look for the restroom entrance along the narrow corridor with posters."
+              data-reason="已到窄廊入口，前方地面有连续的绿色引导点，两侧可见门洞但尚未确认用途。沿窄廊查看门旁标识，不跨入未确认的门洞。"
+              data-reason-en="Green dots on the floor lead down the narrow hall. The doorways on both sides are still unidentified. Check the signs beside them and stay outside until confirmed." />
+            <img data-at="42" data-frame="1259" data-src="assets/gallery/frames/restroom-1260.jpg?v=c513b5cb7" data-clock="10:32:09"
+              alt="抵达窄廊左侧亮灯开口" data-alt-en="Approach the lit opening on the left."
+              data-reason="左侧亮灯开口内可见黄色隔间和小心地滑牌，符合卫生间的设施特征，但入口被近侧墙挡住一部分。先到开口外确认，不进入隔间。"
+              data-reason-en="Yellow stalls and a wet floor sign inside the lit opening on the left suggest a restroom. The wall partly blocks the view. Confirm from the doorway and stay out of the stalls." />
+            <img data-at="46.6" data-frame="1397" data-src="assets/gallery/frames/restroom-1398.jpg?v=bf3b7c887" data-clock="10:32:19"
+              alt="抵达洗手台一侧的厕所门口" data-alt-en="Go to the restroom entrance beside the sinks."
+              data-reason="亮灯开口内可见成排隔间，旁边门洞内可见洗手台，已确认是厕所。沿地面绿色引导点走到洗手台一侧的门槛外即可。"
+              data-reason-en="Rows of stalls in the lit opening and sinks through the next doorway confirm the restroom. Follow the green floor markers and stop just outside the doorway by the sinks." />
+          </div>
+          <div data-track="burger-photo">
+            <img data-at="0" data-frame="0" data-src="assets/gallery/frames/burger-photo-0.jpg?v=2b62d93b2" data-clock="10:36:30"
+              alt="抵达前方玻璃店面外的绿色公仔" data-alt-en="Approach the green mascot outside the glass storefront."
+              data-reason="前方玻璃店面外有一尊绿色公仔，距离较远，先靠近核对它是否拿着汉堡。"
+              data-reason-en="A green mascot stands outside the glass storefront in the distance. Move closer to check whether it’s holding a burger." />
+            <img data-at="15.8" data-frame="473" data-src="assets/gallery/frames/burger-photo-474.jpg?v=a53344977" data-clock="10:37:11"
+              alt="抵达拿汉堡的绿色公仔前的拍照机位" data-alt-en="Move to a spot in front of the green mascot holding a burger."
+              data-reason="center[617,435,749,583] 已能辨认公仔手里举着的汉堡。现在直接去公仔前方的拍照站位，保留公仔和举汉堡的手在画面里，不贴近底座。"
+              data-reason-en="The burger is visible in center[617,435,749,583]. Move to the photo spot in front of the mascot. Keep the mascot and its raised hand in frame and leave space from the base." />
+            <img data-at="26.8" data-frame="802" data-src="assets/gallery/frames/burger-photo-804.jpg?v=5fd2b3d76" data-clock="10:37:33"
+              alt="抵达庭院排水沟旁的合照机位" data-alt-en="Move to a spot by the courtyard drain for the group photo."
+              data-reason="现在离公仔太近，center[470,215,875,850] 中举汉堡的手和公仔上半身被裁切。机位在右侧庭院的铺砖地面，沿排水沟方向拉开距离，让公仔完整入镜。"
+              data-reason-en="Too close. The hand holding the burger and the mascot’s upper body are cropped in center[470,215,875,850]. Move back along the drain on the courtyard paving to the right to fit the entire mascot in frame." />
+            <img data-at="28.5" data-frame="854" data-src="assets/gallery/frames/burger-photo-855.jpg?v=7e57c83c2" data-clock="10:37:37"
+              alt="原地转 -135°" data-alt-en="Turn −135° in place."
+              data-reason="已移到排水沟靠庭院的一侧，但公仔横跨 left 和 rear 的画面边缘，举汉堡的手仍未完整入镜。保持站位，转向两幅画面之间的公仔，核对构图。"
+              data-reason-en="From the courtyard side of the drain, the mascot spans the left and rear views. The hand holding the burger is still partly cropped. Turn in place toward the mascot between the views to check the framing." />
+            <img data-at="32.9" data-frame="986" data-src="assets/gallery/frames/burger-photo-987.jpg?v=a26601a79" data-clock="10:37:45"
+              alt="抵达庭院排水沟旁的合照机位" data-alt-en="Move to a spot by the courtyard drain for the group photo."
+              data-reason="转向后公仔仍横跨 center 和 left，举汉堡的手在左图边缘。当前站位偏向公仔一侧，沿排水沟靠庭院的一侧向 D2 店面方向横移约一步，仍留在铺砖地面，不继续后退。"
+              data-reason-en="After the turn, the mascot still spans the front and left views. The hand is at the left view’s edge. From this off-center spot, shift one step toward D2 along the courtyard side of the drain. Stay on the paving without backing up." />
+            <img data-at="36.5" data-frame="1093" data-src="assets/gallery/frames/burger-photo-1095.jpg?v=b77770639" data-clock="10:37:53"
+              alt="抵达排水沟旁的后移取景位" data-alt-en="Move back to frame the shot by the drain."
+              data-reason="横移后 right[165,195,810,875] 已能同时看到公仔、汉堡和手，但底座仍被下边缘裁切。沿当前铺砖站位向远离公仔的方向小幅后移，留出底座和举汉堡的手在画面中的空间。"
+              data-reason-en="After the sideways move, right[165,195,810,875] shows the mascot, burger and hand, but the bottom edge still cuts off the base. Back up slightly on the paving to fit both the base and the raised hand in frame." />
+            <img data-at="37.7" data-frame="1130" data-src="assets/gallery/frames/burger-photo-1131.jpg?v=0fda8723e" data-clock="10:37:55"
+              alt="原地转 135°" data-alt-en="Turn 135° in place."
+              data-reason="后移后公仔仍横跨 right 和 rear 的边缘，汉堡和手在右图，脚和底座在后图。保持这个取景距离，转向公仔以核对完整构图。"
+              data-reason-en="After backing up, the right view shows the burger and hand, while the rear view shows the feet and base. Keep this distance and turn toward the mascot to check the full composition." />
+            <img data-at="42.2" data-frame="1264" data-src="assets/gallery/frames/burger-photo-1266.jpg?v=ed227526d" data-clock="10:38:04"
+              alt="抵达排水沟旁的横向取景位" data-alt-en="Move sideways to frame the shot by the drain."
+              data-reason="转向后公仔仍横跨两幅图，说明当前站位偏向公仔一侧，而不是距离不够。沿排水沟靠庭院的一侧向 D2 店面方向横移约一步，保持与公仔的间距，让汉堡、公仔和底座同时入镜。"
+              data-reason-en="The mascot still spans two views after the turn, suggesting an off-center position. Keep this distance and shift one step toward D2 along the courtyard side of the drain to fit the burger, mascot and base in one shot." />
+            <img data-at="43.8" data-frame="1313" data-src="assets/gallery/frames/burger-photo-1314.jpg?v=9471412ce" data-clock="10:38:07"
+              alt="抵达排水沟庭院侧的斜向取景位" data-alt-en="Move diagonally to a spot on the courtyard side of the drain."
+              data-reason="横移后公仔在 center 中明显变大，脚和底座被裁切，说明这次横移也改变了取景距离。改走右侧开阔铺砖地面，从排水沟的庭院侧斜向拉开距离，不再沿沟边来回横移。"
+              data-reason-en="The mascot now looks larger in the front view, with its feet and base cropped. The sideways move also changed the distance. Stop moving along the drain and back away diagonally across the open paving to the right." />
+            <img data-at="50.4" data-frame="1512" data-src="assets/gallery/frames/burger-photo-1512.jpg?v=e2e0ff5aa" data-clock="10:38:21"
+              alt="原地转 135°" data-alt-en="Turn 135° in place."
+              data-reason="斜向拉开距离后，汉堡和手在 right 中，公仔下半身在 rear 中。保持站位，转向公仔，让画面中心落在公仔身上，核对是否已容纳全身和汉堡。"
+              data-reason-en="After moving diagonally back, the burger and hand are in the right view and the mascot’s lower body is in the rear view. Turn in place to center the mascot and check that the whole figure and burger fit." />
+            <img data-at="51.8" data-frame="1554" data-src="assets/gallery/frames/burger-photo-1554.jpg?v=6262709dd" data-clock="10:38:23"
+              alt="原地转 -168°" data-alt-en="Turn −168° in place."
+              data-reason="rear[485,340,760,670] 已完整拍到公仔、汉堡和底座，但公仔在画面中偏右，举汉堡的手靠近旁边的立柱。保持机位，转向公仔左侧，给汉堡和立柱留出构图空间。"
+              data-reason-en="The full mascot, burger and base fit in rear[485,340,760,670]. The mascot is right of center, with its raised hand close to a pillar. Turn in place toward the mascot’s left to leave room between the burger and pillar." />
+          </div>
+          <div data-track="coffee-meal">
+            <img data-at="0" data-frame="0" data-src="assets/gallery/frames/coffee-meal-0.jpg?v=a269f82ec" data-clock="11:53:37"
+              alt="抵达前方步道尽头的玻璃栏杆" data-alt-en="Go to the glass railing at the end of the path."
+              data-reason="先找星巴克门口。右侧已能辨认麦当劳的金色 M，暂不前往；前方步道尽头有玻璃店面，但招牌还看不清，先到栏杆前查看。"
+              data-reason-en="Find Starbucks first. The golden arches on the right mark McDonald’s for later. The sign on the glass storefront at the end of the path is still unclear. Check from the railing." />
+            <img data-at="17.1" data-frame="513" data-src="assets/gallery/frames/coffee-meal-513.jpg?v=99bfab1a7" data-clock="11:54:16"
+              alt="沿玻璃栏杆与店面之间的步道寻找星巴克门口" data-alt-en="Look for Starbucks between the glass railing and the storefronts."
+              data-reason="栏杆后方的白色招牌可辨认出 STARBUCKS。右侧步道沿栏杆和玻璃店面延伸，先沿这段步道找实际入口，不把旁边的玻璃门当成星巴克入口。"
+              data-reason-en="The white sign beyond the railing reads STARBUCKS. Follow the path on the right between the railing and the glass storefronts. Check which door leads inside before assuming it’s the nearest one." />
+            <img data-at="26.1" data-frame="782" data-src="assets/gallery/frames/coffee-meal-783.jpg?v=cc444f73b" data-clock="11:54:34"
+              alt="抵达右前方带绿色标志的玻璃门" data-alt-en="Approach the glass door with the green sign ahead on the right."
+              data-reason="左侧隔栏杆可见星巴克的绿色圆形标志，右前方玻璃门上方也有对应的绿色标志。先到这扇门外核对入口，不进入店内。"
+              data-reason-en="A round green Starbucks logo is visible beyond the railing on the left. A similar green sign hangs above the glass door ahead on the right. Check that entrance from outside." />
+            <img data-at="27.8" data-frame="832" data-src="assets/gallery/frames/coffee-meal-834.jpg?v=b591b92f0" data-clock="11:54:37"
+              alt="沿玻璃栏杆与红色外墙之间的步道寻找星巴克门口" data-alt-en="Look for Starbucks between the glass railing and the red wall."
+              data-reason="近景显示刚核查的玻璃门紧邻麦当劳的薯条墙绘，不能认作星巴克入口。前方步道仍沿店面延伸，继续查看红色外墙旁的玻璃店面和入口。"
+              data-reason-en="Up close, the glass door is beside a McDonald’s fries mural, so it can’t be identified as Starbucks. Follow the path ahead and check the glass storefronts and entrances by the red wall." />
+            <img data-at="36.9" data-frame="1106" data-src="assets/gallery/frames/coffee-meal-1107.jpg?v=0f7acfa3a" data-clock="11:54:56"
+              alt="抵达左侧台阶上方的平台" data-alt-en="Approach the landing above the steps on the left."
+              data-reason="右侧近景确认薯条墙绘旁是麦当劳入口。左侧台阶上方可见喜茶，星巴克招牌曾出现在其右侧相邻店面；先到台阶上方平台查看通往该店面的步道。"
+              data-reason-en="The right view confirms McDonald’s by the fries mural. HEYTEA is above the steps on the left. The Starbucks sign appeared next door on its right. Check the path from the landing." />
+            <img data-at="56.8" data-frame="1702" data-src="assets/gallery/frames/coffee-meal-1704.jpg?v=5ee79c4de" data-clock="11:55:36"
+              alt="抵达星巴克门口" data-alt-en="Go to the Starbucks entrance."
+              data-reason="已到台阶上方平台。喜茶左侧相邻店面可辨认 STARBUCKS COFFEE 招牌，招牌下方有玻璃门；沿平台到该门外，不进入店内。"
+              data-reason-en="From the landing, a STARBUCKS COFFEE sign is visible just left of HEYTEA, above a glass door. Follow the landing to that door and stay outside." />
+            <img data-at="80.3" data-frame="2409" data-src="assets/gallery/frames/coffee-meal-2409.jpg?v=1227520a6" data-clock="11:56:23"
+              alt="原地转 -170°" data-alt-en="Turn −170° in place."
+              data-reason="已停在星巴克玻璃门外，右侧近景可见营业时间和咖啡宣传牌。取咖啡无法由导航执行，按约定跳过；现在去麦当劳。先转向后方沿店面通往台阶的步道，再下台阶。"
+              data-reason-en="Stopped outside Starbucks. Opening hours and a coffee ad are visible on the right. Navigation can’t collect the coffee, so skip pickup as agreed. For McDonald’s, turn back along the storefronts and go down the steps." />
+            <img data-at="84.9" data-frame="2547" data-src="assets/gallery/frames/coffee-meal-2547.jpg?v=b381977c4" data-clock="11:56:32"
+              alt="抵达麦当劳一侧的栏杆步道" data-alt-en="Go to the path by the railing on the McDonald’s side."
+              data-reason="已转向来路。左前方是沿星巴克外墙通往台阶的步道，台阶下方是先前辨认出麦当劳入口的栏杆通道；沿原路下去，不横穿花坛。"
+              data-reason-en="Now facing back, the path ahead on the left follows the Starbucks wall to the steps. Below is the railing where the McDonald’s entrance was spotted. Retrace the route and avoid crossing the flower bed." />
+            <img data-at="103.5" data-frame="3104" data-src="assets/gallery/frames/coffee-meal-3105.jpg?v=fbcdd2975" data-clock="11:57:09"
+              alt="抵达麦当劳门口" data-alt-en="Go to the McDonald’s entrance."
+              data-reason="已下到台阶外的步道。正前方右侧的薯条轮廓和金色 M 确认了麦当劳入口；到玻璃门外停下，不进店。"
+              data-reason-en="Back on the path below the steps, the fries outline and golden arches ahead on the right confirm the McDonald’s entrance. Stop outside the glass door." />
+          </div>
+          <div data-track="clinic">
+            <img data-at="0" data-frame="0" data-src="assets/gallery/frames/clinic-0.jpg?v=5177fbb7f" data-clock="16:27:10"
+              alt="抵达亮色楼梯右侧的通道口" data-alt-en="Approach the passage to the right of the bright stairs."
+              data-reason="平面图上，宁和堂中医在发布厅门组之后、与宽楼梯和停车区侧门相邻的长廊内。当前左侧可见健身房，前方可见亮色楼梯，右侧可见洗手间指示墙；先到楼梯右侧的通道口，核对长廊的延伸方向。"
+              data-reason-en="The plan places Ninghetang clinic past the event hall doors, near the wide stairs and side door to the garage. The gym is on the left, bright stairs ahead and restroom signs on the right. Check which way the corridor runs from the opening right of the stairs." />
+            <img data-at="22.6" data-frame="678" data-src="assets/gallery/frames/clinic-678.jpg?v=af6517ea6" data-clock="16:27:59"
+              alt="穿过健身房旁敞开的灰门" data-alt-en="Go through the open gray door by the gym."
+              data-reason="左侧已看清 ALLAGYM，前方敞开的灰门后可见连续走廊，与平面图上健身房旁通往目标区域的门组相符。沿门扇左侧可见的开口进入长廊。"
+              data-reason-en="ALLAGYM is clearly visible on the left. The corridor beyond the open gray door matches the route beside the gym on the plan. Enter through the gap to the left of the door." />
+            <img data-at="28.3" data-frame="849" data-src="assets/gallery/frames/clinic-849.jpg?v=5bd8c8b2e" data-clock="16:28:11"
+              alt="沿健身房灰门后的长廊寻找宁和堂中医" data-alt-en="Look for Ninghetang clinic down the hall beyond the gray door."
+              data-reason="灰门已在身后，前方是平面图所示的直长廊。目标在从健身房进来后的左侧，靠近宽楼梯和停车区侧门一带；沿长廊查看左侧店招和入口。"
+              data-reason-en="The gray door is behind us. The straight corridor ahead matches the plan. Coming from the gym, the clinic should be on the left near the wide stairs and garage side door. Check the signs and entrances on the left." />
+            <img data-at="68.7" data-frame="2061" data-src="assets/gallery/frames/clinic-2061.jpg?v=b9576e2f3" data-clock="16:29:31"
+              alt="抵达发布厅左侧墙端的通道转角" data-alt-en="Go to the corner at the end of the wall left of the event hall."
+              data-reason="左侧已看到发布厅标识，右侧是平面图对应的大楼梯。目标在发布厅门组之后，先沿左侧墙向前，到墙端查看被遮挡的店面。"
+              data-reason-en="The event hall sign is on the left and the large staircase on the right matches the plan. The clinic is past the hall doors. Follow the left wall to its end to see the storefronts hidden behind it." />
+            <img data-at="83.4" data-frame="2500" data-src="assets/gallery/frames/clinic-2502.jpg?v=7a84dca2e" data-clock="16:30:01"
+              alt="抵达前方偏右带中医招牌的玻璃店面" data-alt-en="Approach the glass storefront with a Chinese medicine sign on the right."
+              data-reason="已越过发布厅墙端。前方偏右的玻璃店面露出部分中医招牌，位置与平面图相符，但店名还未看全。沿长廊到该店门外核对。"
+              data-reason-en="Past the event hall wall, part of a Chinese medicine sign is visible on a glass storefront ahead to the right. The location matches the plan, but the full name is still out of view. Follow the corridor to the entrance to check." />
+            <img data-at="90.8" data-frame="2723" data-src="assets/gallery/frames/clinic-2724.jpg?v=e1e170c89" data-clock="16:30:16"
+              alt="抵达玻璃店门外靠长廊一侧的地面" data-alt-en="Stop on the corridor side of the glass entrance."
+              data-reason="已到玻璃店门外，但近处招牌被画面上缘截断，门内陈设又与平面图上的相邻停色玻璃门一带相符。左侧可见长廊和连续地面，向长廊侧稍作退开，以看清门头，不必进入店内。"
+              data-reason-en="The top of the frame cuts off the sign above the glass entrance. The furnishings also fit the area by the adjacent glass door on the plan. There is room on the left to back up toward the corridor and read the sign from outside." />
+          </div>
+          <div data-track="gym">
+            <img data-at="0" data-frame="0" data-src="assets/gallery/frames/gym-0.jpg?v=2ef455942" data-clock="17:05:04"
+              alt="抵达大厅前方偏右的白柱旁" data-alt-en="Move toward the white pillar on the right side of the hall."
+              data-reason="右侧的COOBBY店招和左侧的电梯间敞口可与平面图对应。健身馆门口在前方大厅靠扶梯的一端，先沿大厅地面到前方偏右、能看到玻璃门和座椅的白柱旁。"
+              data-reason-en="The COOBBY sign on the right and the elevator lobby on the left match the plan. The gym entrance is at the escalator end of the hall. Head toward the white pillar ahead on the right, where the glass doors and seats are visible." />
+            <img data-at="7.7" data-frame="229" data-src="assets/gallery/frames/gym-231.jpg?v=f39ada05e" data-clock="17:05:26"
+              alt="抵达 ALLAGYM 健身馆门口" data-alt-en="Go to the ALLAGYM entrance."
+              data-reason="已接近大厅白柱。前方偏右可见蓝色圆形灯牌、自助机和带红色地垫的门口，与图上健身馆入口及相邻地标的位置相符。沿大厅地面接近门口，停在门外。"
+              data-reason-en="Near the white pillar, a round blue lighted sign, a kiosk and a doorway with a red mat are visible ahead on the right. Their positions match the gym entrance and nearby landmarks on the plan. Cross the hall and stop outside the door." />
+            <img data-at="15.3" data-frame="457" data-src="assets/gallery/frames/gym-459.jpg?v=f66bb14bf" data-clock="17:05:41"
+              alt="抵达发光饮料柜旁的通道转角" data-alt-en="Move to the corner beside the lit drinks cabinet."
+              data-reason="近景显示红色地垫后的双门通向喜雀共享空间，并非健身馆入口。平面图上健身馆在沿这排店面继续、经过扶梯的一端。先到左侧发光饮料柜旁的通道转角，查看转角后的店面。"
+              data-reason-en="Up close, the double doors behind the red mat lead to Xique Shared Space. The plan puts the gym farther along this row of shops, past the escalator. Go left to the lit drinks fridge and check the storefronts around the corner." />
+            <img data-at="21.8" data-frame="653" data-src="assets/gallery/frames/gym-654.jpg?v=d4a590ac3" data-clock="17:05:54"
+              alt="沿消防柜墙柱旁的沿墙通道寻找 ALLAGYM 健身馆门口" data-alt-en="Look for ALLAGYM along the wall by the fire cabinet."
+              data-reason="已到喜雀门外转角，右侧可见消防柜墙柱和沿墙延伸的地面。平面图把健身馆标在这段墙经过扶梯后的位置；沿墙查看，不上扶梯。"
+              data-reason-en="At the corner outside Xique, a pillar with a fire cabinet and a path along the wall are visible on the right. The plan places the gym along this wall past the escalator. Follow the wall and stay on this floor." />
+            <img data-at="25.8" data-frame="773" data-src="assets/gallery/frames/gym-774.jpg?v=d4809b49f" data-clock="17:06:02"
+              alt="抵达消防柜墙柱旁的长廊入口" data-alt-en="Approach the corridor by the fire cabinet."
+              data-reason="右侧消防柜墙柱后露出一条有连续玻璃店面的长廊，位置与图上经过扶梯后通往健身馆的支廊相符。先到入口内侧能看清玻璃店面的位置，不沿大厅继续走向灰门。"
+              data-reason-en="Behind the fire cabinet on the right, a corridor lined with glass storefronts matches the branch leading past the escalator to the gym. Step just inside for a clearer view. Avoid continuing across the hall to the gray door." />
+            <img data-at="27.7" data-frame="829" data-src="assets/gallery/frames/gym-831.jpg?v=0022a5d13" data-clock="17:06:06"
+              alt="沿喜雀玻璃店面旁的长廊寻找 ALLAGYM 健身馆门口" data-alt-en="Look for ALLAGYM along the corridor beside the glass storefront."
+              data-reason="右侧已能看清长廊，近处玻璃后是喜雀，平面图所示健身馆在沿这条长廊继续、经过扶梯的一端。沿长廊查看两侧店面，不进入喜雀或灰门。"
+              data-reason-en="The corridor on the right is now clear. Xique is behind the nearby glass. The plan puts the gym farther down this corridor, past the escalator. Check the shops on both sides without entering Xique or going through the gray door." />
+            <img data-at="53.4" data-frame="1600" data-src="assets/gallery/frames/gym-1602.jpg?v=f3fb06c4f" data-clock="17:06:57"
+              alt="抵达扶梯旁发光自助机前的通道" data-alt-en="Go to the passage in front of the lit kiosk by the escalator."
+              data-reason="左侧已看到自助台球，右侧可见扶梯，与平面图上的相邻地标吻合。健身馆在扶梯旁自助机和紫红招牌所在的一侧，先沿大厅地面接近前方偏右的发光自助机，核对旁边的门口。"
+              data-reason-en="The self-service billiards hall on the left and the escalator on the right match the plan. The gym is on the side with the kiosk and magenta sign by the escalator. Approach the lit kiosk ahead on the right and check the doorway beside it." />
+            <img data-at="59.9" data-frame="1795" data-src="assets/gallery/frames/gym-1797.jpg?v=1b3d05c27" data-clock="17:07:10"
+              alt="抵达扶梯旁紫红招牌前的通道" data-alt-en="Go to the passage in front of the magenta sign by the escalator."
+              data-reason="前方已能分辨扶梯、发光自助机和旁边的紫红招牌，位置与图上健身馆一带吻合。沿大厅地面接近自助机旁的紫红招牌，核对门口。"
+              data-reason-en="The escalator, lit kiosk and nearby magenta sign ahead match the area around the gym on the plan. Cross the hall toward the magenta sign and check the entrance." />
+            <img data-at="74.4" data-frame="2231" data-src="assets/gallery/frames/gym-2232.jpg?v=8a1462998" data-clock="17:07:39"
+              alt="抵达 ALLAGYM 健身馆门口" data-alt-en="Go to the ALLAGYM entrance."
+              data-reason="近景可见扶梯旁自助机、ALLAGYM紫红招牌和带健身海报的玻璃橱窗，与平面图吻合。目标是自助机右侧、紫红招牌左侧的绿色地垫双门，不是右侧橱窗。"
+              data-reason-en="The kiosk by the escalator, magenta ALLAGYM sign and window with fitness posters match the plan. The entrance is the double doors with a green mat between the kiosk and the sign. The glass on the right is a display window." />
+          </div>
+          <div data-track="parking">
+            <img data-at="0" data-frame="0" data-src="assets/gallery/frames/parking-0.jpg?v=c1af9c66b" data-clock="17:23:17"
+              alt="抵达右侧白色 SUV 旁的车位地面编号" data-alt-en="Approach the space number beside the white SUV on the right."
+              data-reason="要找034车位的理想汽车。右侧白色SUV旁有可定位的划线车位，地面编号还看不清，先从车道侧抵近核对。"
+              data-reason-en="Look for the Li Auto car in space 034. A marked space is visible beside the white SUV on the right, but the number is hard to read. Move closer from the aisle to check it." />
+            <img data-at="3.4" data-frame="102" data-src="assets/gallery/frames/parking-102.jpg?v=dd10b9116" data-clock="17:23:29"
+              alt="抵达凸面镜立柱旁黑色汽车所在车位的地面编号" data-alt-en="Approach the space number by the black car near the convex mirror."
+              data-reason="白色SUV旁的地面标记仍模糊。凸面镜立柱另一侧有一辆轮廓清晰的黑色汽车，先核对它所在车位的地面编号。"
+              data-reason-en="The marking beside the white SUV is still blurry. A black car is clearly visible on the other side of the pillar with the convex mirror. Check the number painted on its space." />
+            <img data-at="5.9" data-frame="176" data-src="assets/gallery/frames/parking-177.jpg?v=af54c3285" data-clock="17:23:34"
+              alt="抵达左侧车道绿柱旁的车位入口" data-alt-en="Go to the space beside the green pillar in the left lane."
+              data-reason="白色SUV前读到096，右侧空位是097，不是目标。左侧车道通向一排尚未核对的车位，先到绿柱旁查看这一排。"
+              data-reason-en="The white SUV is in 096 and the empty space on the right is 097. Neither matches 034. The left aisle leads to an unchecked row. Go to the green pillar to inspect it." />
+            <img data-at="14.4" data-frame="432" data-src="assets/gallery/frames/parking-432.jpg?v=40a0bcdaa" data-clock="17:23:51"
+              alt="抵达左侧绿墙端头外的车道转角" data-alt-en="Approach the turn beyond the green wall on the left."
+              data-reason="绿柱旁空位的地面编号看起来是080，与对侧096、097不同。左侧绿墙端头外仍有连续车道和成排车位，先到转角看清这一排的编号。"
+              data-reason-en="The empty space by the green pillar appears to read 080, across from 096 and 097. The aisle continues past the green wall on the left, with more rows of spaces. Go to the corner to read the numbers in this row." />
+            <img data-at="22.7" data-frame="680" data-src="assets/gallery/frames/parking-681.jpg?v=2cb34b766" data-clock="17:24:07"
+              alt="沿右侧绿墙旁的停车车道寻找 034 车位的理想汽车" data-alt-en="Look for the Li Auto car in space 034 along the green wall on the right."
+              data-reason="已到绿墙端头，右侧车道沿绿墙连续延伸，墙边和绿柱旁都有尚未核对的车位。沿这条车道查看地面编号和车辆。"
+              data-reason-en="At the end of the green wall, the aisle continues to the right. Spaces by the wall and green pillars are still unchecked. Follow the aisle and inspect the numbers and cars." />
+            <img data-at="38.4" data-frame="1151" data-src="assets/gallery/frames/parking-1152.jpg?v=79a349944" data-clock="17:24:39"
+              alt="抵达前方白色轿车与右侧红色轿车之间的车道边" data-alt-en="Approach the lane between the white car ahead and the red car on the right."
+              data-reason="沿绿墙已到一排车位前，前方白色轿车和右侧红色轿车旁的地面标记仍模糊。先到两车之间的车道侧，核对相邻编号，再判断该排是否接近034。"
+              data-reason-en="The green wall leads to a row of spaces. The markings by the white car ahead and the red car on the right are still blurry. Move to the edge of the aisle between them and read adjacent numbers to see how close they are to 034." />
+            <img data-at="40" data-frame="1200" data-src="assets/gallery/frames/parking-1200.jpg?v=174f4680b" data-clock="17:24:42"
+              alt="沿右侧两排车位之间的车道寻找 034 车位的理想汽车" data-alt-en="Search for the car in space 034 between the two rows on the right."
+              data-reason="左侧白色SUV前清楚标着075，已比先前看到的080更接近目标编号。沿右侧车道查看同排后续车位，优先核对红色轿车旁的编号。"
+              data-reason-en="The space in front of the white SUV on the left clearly reads 075, closer to 034 than the earlier 080. Follow the row along the right aisle, checking the number by the red car first." />
+            <img data-at="46" data-frame="1379" data-src="assets/gallery/frames/parking-1380.jpg?v=60160161e" data-clock="17:24:54"
+              alt="沿右转后绿墙旁的车道寻找 034 车位的理想汽车" data-alt-en="Turn right and search for the car in space 034 along the green wall."
+              data-reason="前方地面箭头指向右转，右侧沿绿墙还有连续车道和成排车位。沿箭头进入这段车道，查看车位编号。"
+              data-reason-en="The arrow on the ground points right, where the aisle continues along the green wall past more rows of spaces. Follow the arrow and check the numbers." />
+            <img data-at="52.5" data-frame="1574" data-src="assets/gallery/frames/parking-1575.jpg?v=3357ef2fe" data-clock="17:25:07"
+              alt="抵达左侧绿墙端头外的车道转角" data-alt-en="Approach the turn beyond the green wall on the left."
+              data-reason="右侧红色轿车前读到091，前方银灰色车旁是090。034尚未确认，左侧车道通向绿墙端头后的另一排车位，先到转角看清。"
+              data-reason-en="The red car on the right is in 091 and the silver car ahead is beside 090. Space 034 is still unconfirmed. The left aisle leads to another row beyond the green wall. Go to the corner for a clearer view." />
+            <img data-at="57.6" data-frame="1726" data-src="assets/gallery/frames/parking-1728.jpg?v=525f575d7" data-clock="17:25:17"
+              alt="抵达 035 车位旁绿墙端头外的车道边" data-alt-en="Approach the lane beyond the green wall beside space 035."
+              data-reason="右侧空位清楚标着035，紧邻的银灰色车在036。034应在035的另一侧，但当前被墙端挡住；沿车道越过墙端，查看紧邻的空位。"
+              data-reason-en="The empty space on the right clearly reads 035. The silver car beside it is in 036. Space 034 should be on the other side of 035, hidden by the wall. Follow the aisle past the wall to check the adjacent space." />
+            <img data-at="59.5" data-frame="1784" data-src="assets/gallery/frames/parking-1785.jpg?v=93c51f58c" data-clock="17:25:21"
+              alt="抵达 034 车位的理想汽车" data-alt-en="Go to the Li Auto car in space 034."
+              data-reason="右侧地面清楚写着034，车位内停着一辆黑色理想汽车。已确认目标，接下来到车位线外靠近车辆。"
+              data-reason-en="The marking on the right clearly reads 034, and a black Li Auto car is parked there. Target confirmed. Approach the car while staying outside the parking lines." />
+          </div>
+          <div data-track="massage-chairs">
+            <img data-at="0" data-frame="0" data-src="assets/gallery/frames/massage-chairs-0.jpg?v=7c6c83081" data-clock="18:08:54"
+              alt="抵达小火车轨道前方的开阔通道" data-alt-en="Approach the open path ahead of the miniature train tracks."
+              data-reason="当前在小火车轨道旁，左侧按摩广告箭头指向来路。平面图上的目标在客梯和旅行社附近，先沿轨道到前方开阔处，查看通往客梯一侧的路线。"
+              data-reason-en="Beside the miniature train tracks, the massage ad on the left points back the way we came. The plan places the chairs near the passenger elevators and travel agency. Follow the tracks to the open area ahead and look for a route to the elevators." />
+            <img data-at="6.9" data-frame="207" data-src="assets/gallery/frames/massage-chairs-207.jpg?v=5de4bacb6" data-clock="18:09:12"
+              alt="抵达茶饮店与棕色立柱之间的通道口" data-alt-en="Go to the passage between the tea shop and the brown pillar."
+              data-reason="已走到按摩广告围挡末端，左侧门牌是卫生间，不是目标方向。前方茶饮店与棕色立柱之间有连续地面，可从这里查看通往客梯和旅行社一侧的路线。"
+              data-reason-en="At the end of the massage ad, the sign on the left leads to the restrooms, away from the target. The path ahead between the tea shop and brown pillar offers a view toward the passenger elevators and travel agency." />
+            <img data-at="12.8" data-frame="383" data-src="assets/gallery/frames/massage-chairs-384.jpg?v=2bfa55b94" data-clock="18:09:24"
+              alt="抵达餐饮外摆区尽头的通道" data-alt-en="Approach the passage at the end of the outdoor seating area."
+              data-reason="已到茶饮店转角，前方左侧是餐饮外摆，右侧可见小火车轨道和陈列区。平面图上从茶饮店去客梯，应沿外摆区外侧继续，不走轨道旁的支路。"
+              data-reason-en="At the tea shop corner, dining tables are ahead on the left, with the train tracks and displays on the right. The plan shows the route to the elevators along the outer edge of the seating area. Skip the branch beside the tracks." />
+            <img data-at="50.1" data-frame="1502" data-src="assets/gallery/frames/massage-chairs-1503.jpg?v=4e141cdf7" data-clock="18:10:39"
+              alt="抵达大厅内侧的白壳座椅" data-alt-en="Go to the white-backed chairs inside the hall."
+              data-reason="前方 center[445,490,525,550] 可见并排的白壳座椅，位于大厅内侧、蓝色店面旁，与平面图上按摩椅相对小火车和站台的布局相符。沿大厅地面接近座椅，核对目标。"
+              data-reason-en="White-backed chairs sit side by side ahead at center[445,490,525,550], near the blue storefront inside the hall. Their position relative to the miniature train and platform matches the plan. Cross the hall to check the chairs." />
+          </div>
+        </template>
+      </section>
+      <div class="layout">
+        <aside>
+          <nav id="contents" aria-label="目录 / Contents">
+            <button type="button" class="menu" aria-controls="chapters" aria-expanded="false">
+              <span>精选看点</span>
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path d="m5 6.5 3 3 3-3" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+            <ol id="chapters">
+              <li><a href="#rethinking" data-en="Rethinking mobility">重新思考移动智能</a></li>
+              <li><a href="#real-world" data-en="Highlights">精选看点</a></li>
+              <li><a href="#architecture" data-en="System architecture">系统架构</a></li>
+              <li><a href="#data" data-en="Learning to move">机器人如何学习移动</a></li>
+              <li><a href="#evaluation" data-en="Experimental results">实验结果</a></li>
+              <li><a href="#tasks-title" data-en="All real-world tasks">全部真机任务</a></li>
+              <li><a href="#outlook" data-en="Looking ahead">展望</a></li>
+              <li><a href="#citation" data-en="Citation">Citation</a></li>
+              <li><a href="#contact" data-en="Contact us">联系我们</a></li>
+            </ol>
+          </nav>
+        </aside>
+        <article>
+          <section id="methods">
+            <h2 id="architecture" data-en="System architecture">系统架构</h2>
+            <p id="overview" data-en="The mobility agent is at the core of MoBoT-0.5. It takes instructions directly, plans a route and adjusts it as the robot moves. For more complex requests, an optional general agent can break the task into steps and check the results against the original request.">MoBoT-0.5 以移动智能体为核心。它可以直接接收用户指令，独立规划路线，并根据沿途的观测调整行动。面对更复杂的请求，还可以接入通用智能体，协助分解任务、核验结果。</p>
+            <p data-en="In the simulation below, reaching the second door on the right completes one motion request. Checking for a conference table takes another view. Three cameras and odometry update spatial memory while the robot moves, and voice interaction can continue independently.">下面的仿真里，机器人要确认右侧第二个房间里有没有会议桌。到达门口，第一段移动已经结束。要看清室内，它还得再走一段。移动过程中，三路相机和里程计持续更新空间记忆，语音交互也能独立进行。</p>
+            <figure id="react-flow" class="wide" aria-labelledby="architecture">
+              <div class="flow-heading">
+                <span>A</span><h3><span id="system-title" data-en="Industrial agentic system">工业级智能体系统</span></h3>
+                <button class="flow-general-toggle" type="button" role="switch" aria-checked="false" aria-controls="system">
+                  <span data-en="General agent">通用智能体</span>
+                  <span class="flow-optional" data-en="Optional">可选</span>
+                  <span class="flow-switch" aria-hidden="true"></span>
+                </button>
+              </div>
+              <div id="architecture-diagram">
+                <div id="system" class="flow-overview" role="group" aria-labelledby="system-title">
+                  <div class="flow-request">
+                    <svg class="flow-wave" viewBox="0 0 40 40" aria-hidden="true">
+                      <path d="M2 18v4" style="animation-delay: -0s" />
+                      <path d="M6 12v16" style="animation-delay: -0.21s" />
+                      <path d="M10 15v10" style="animation-delay: -0.42s" />
+                      <path d="M14 6v28" style="animation-delay: -0.63s" />
+                      <path d="M18 11v18" style="animation-delay: -0.84s" />
+                      <path d="M22 3v34" style="animation-delay: -1.05s" />
+                      <path d="M26 14v12" style="animation-delay: -1.26s" />
+                      <path d="M30 10v20" style="animation-delay: -1.47s" />
+                      <path d="M34 16v8" style="animation-delay: -1.68s" />
+                      <path d="M38 18v4" style="animation-delay: -1.89s" />
+                    </svg>
+                    <span data-en="Enter through the second door on the right and check for a meeting table.">从右侧第二扇门进入，确认房间里是否有会议桌。</span>
+                  </div>
+                  <svg class="flow-wires" aria-hidden="true">
+                    <defs>
+                      <marker
+                        id="wire-tip"
+                        markerWidth="7"
+                        markerHeight="8"
+                        refX="6"
+                        refY="4"
+                        orient="auto"
+                        markerUnits="userSpaceOnUse"
+                      >
+                        <path d="M1 1l5 3-5 3" />
+                      </marker>
+                    </defs>
+                  </svg>
+                  <div class="flow-physical flow-node">
+                    <strong data-en="Physical world">物理世界</strong>
+                    <span class="flow-sub" data-en="Camera · odometry · LiDAR">相机 · 里程计 · 激光雷达</span>
+                    <div class="flow-feed" id="motion">
+                      <div class="motion-stage">
+                        <canvas id="motion-world" aria-hidden="true"></canvas>
+                        <canvas
+                          id="motion-overlay"
+                          role="img"
+                          aria-label="轮足机器人经过第一扇门，向右转进入第二扇门 / A wheeled robot passes the first door and turns right through the second"
+                        ></canvas>
+                      </div>
+                    </div>
+                    <div class="flow-label"><b data-en="Pose">位姿</b><span class="flow-location"></span></div>
+                    <div class="flow-cameras" role="group" aria-label="相机视角 / Camera">
+                      <button type="button" data-en="Overview" aria-pressed="true">全景</button>
+                      <button type="button" data-en="Robot view" aria-pressed="false">第一视角</button>
+                    </div>
+                  </div>
+                  <div class="flow-general flow-node" hidden>
+                    <svg class="flow-mark" viewBox="0 0 24 24" aria-hidden="true">
+                      <rect x="8" y="3" width="8" height="6" rx="1.5" />
+                      <path d="M12 9v3m-7 3v-3h14v3" />
+                      <rect x="2" y="15" width="6" height="6" rx="1.5" />
+                      <rect x="16" y="15" width="6" height="6" rx="1.5" />
+                    </svg>
+                    <div>
+                      <strong data-en="General agent">通用智能体</strong
+                      ><span class="flow-sub" data-en="Plan & verify">任务分解与结果核验</span>
+                    </div>
+                  </div>
+                  <div class="flow-exchange" hidden>
+                    <span data-en="Goal + limits">目标与约束</span><span data-en="Feedback">状态与观测</span>
+                  </div>
+                  <div class="flow-agent flow-node">
+                    <div class="flow-name">
+                      <svg class="flow-mark" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M20.8 3.2 3 10.8l7.8 2.4L13.2 21z"/>
+                      </svg>
+                      <strong data-en="Mobility agent">移动智能体</strong><span>VLM</span>
+                    </div>
+                    <div class="flow-model" role="group" aria-label="模型 / Model">
+                      <button type="button" aria-pressed="true">Flash 122B</button>
+                      <button type="button" aria-pressed="false">Lite 4B</button>
+                    </div>
+                    <div class="flow-interfaces" role="group" aria-label="动作接口 / Motion interface">
+                      <span data-en="Shared motion interfaces">统一动作接口</span>
+                      <button type="button" value="2" aria-pressed="false" data-en="Goal Point">目标点</button>
+                      <button type="button" value="0" aria-pressed="false" data-en="Discrete Actions">离散动作</button>
+                      <button type="button" value="1" aria-pressed="true" data-en="B-Spline">B 样条</button>
+                      <span data-en="Optional collaboration">双模型协作（可选）</span>
+                      <button type="button" value="3" aria-pressed="false" data-en="Instruction + box">指令 + 目标框</button>
+                      <button type="button" value="4" aria-pressed="false" data-en="Instruction only">仅子任务指令</button>
+                    </div>
+                  </div>
+                  <span class="flow-signal"></span>
+                  <div class="flow-planner flow-node">
+                    <svg class="flow-mark" viewBox="0 0 24 24" aria-hidden="true">
+                      <circle cx="5" cy="18" r="2.5" />
+                      <path d="M7.5 18H16a3 3 0 1 0 0-6H8a3 3 0 1 1 0-6h13m-3-3 3 3-3 3" />
+                    </svg>
+                    <div>
+                      <strong data-en="Local planner">局部规划器</strong>
+                      <span class="flow-sub" data-en="LiDAR & tracking">激光雷达避障与轨迹跟踪</span>
+                    </div>
+                  </div>
+                  <span class="flow-drive" data-en="Motion control">移动执行</span>
+                  <div class="flow-digital flow-node">
+                    <div class="flow-toolhead">
+                      <strong data-en="Digital world">数字世界</strong>
+                      <button class="flow-auto" type="button" aria-pressed="true" data-en="Auto follow">自动跟随</button>
+                    </div>
+                    <div class="flow-tools" role="group" aria-label="工具示例 / Tool examples">
+                      <button type="button">
+                        <svg class="tool-mark" viewBox="0 0 24 24" aria-hidden="true">
+                          <circle cx="12" cy="12" r="9.5" />
+                          <path d="M2.5 12h19M12 2.5a15 15 0 0 0 0 19 15 15 0 0 0 0-19Z" /></svg
+                        ><span data-en="Web search">Web 搜索</span>
+                      </button>
+                      <button type="button">
+                        <svg class="tool-mark" viewBox="0 0 24 24" aria-hidden="true">
+                          <path
+                            d="M12 6C9 4 5 4 2 4v15c3 0 7 0 10 2 3-2 7-2 10-2V4c-3 0-7 0-10 2Z M12 6v15"
+                          /></svg
+                        ><span data-en="Knowledge base">知识库检索</span>
+                      </button>
+                      <button type="button">
+                        <svg class="tool-mark" viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3Zm7-3v15m6-12v15" /></svg
+                        ><span data-en="Memory & map">记忆建图</span>
+                      </button>
+                      <button type="button">
+                        <svg class="tool-mark" viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                          <circle cx="12" cy="12" r="3" /></svg
+                        ><span data-en="Vision tools">视觉工具</span>
+                      </button>
+                    </div>
+                    <div class="flow-io">
+                      <div>
+                        <div class="flow-label"><b data-en="Input">输入</b><span class="flow-source"></span></div>
+                        <div class="flow-input"></div>
+                      </div>
+                      <div>
+                        <div class="flow-label"><b data-en="Output">输出</b><span class="flow-target"></span></div>
+                        <div class="flow-output"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="flow-transport">
+                  <button id="overview-toggle" type="button" aria-label="播放 / Play">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path class="play" d="m6 4 13 8-13 8z" />
+                      <path class="pause" d="M6 4h4v16H6zm8 0h4v16h-4z" />
+                    </svg>
+                  </button>
+                  <div class="flow-steps" role="group" aria-label="任务流程 / Task stages">
+                    <button type="button" data-en="Observe">观测</button>
+                    <button type="button" data-en="Locate">定位</button>
+                    <button type="button" data-en="Plan">规划</button>
+                    <button type="button" data-en="Act">执行</button>
+                    <button type="button" data-en="Verify">核验</button>
+                  </div>
+                </div>
+                <div class="flow-state">
+                  <button
+                    type="button"
+                    class="flow-round"
+                    aria-label="切换轮次 / Switch round"
+                  ></button>
+                  <span class="flow-status" aria-live="polite"></span>
+                </div>
+                <div class="flow-record" role="group" aria-label="任务状态示例 / Illustrative task status">
+                  <div><span data-en="Request">请求</span><strong></strong></div>
+                  <div><span data-en="Motion">移动</span><strong></strong></div>
+                  <div><span data-en="User goal">用户目标</span><strong></strong></div>
+                </div>
+              </div>
+              <figcaption>
+                <span data-en="Simulated task with illustrative tool responses.">仿真演示，工具返回为示例。</span><span data-en="Select Flash or Lite to navigate independently. Both are highlighted in the optional joint mode.">点选 Flash 或 Lite 即可独立导航。选择协作方式时，两个模型同时高亮。</span>
+              </figcaption>
+            </figure>
+            <figure id="control-interfaces" class="wide arch-plate" aria-labelledby="control-title">
+              <div class="flow-heading">
+                <span>B</span><h3><span id="control-title" data-en="Motion control">移动控制</span></h3>
+              </div>
+              <div class="control-triptych">
+                <div>
+                  <div class="control-drawing">
+                    <img src="assets/images/door-goal.png?v=37f7591a2" width="1280" height="720" loading="lazy" alt="图 A 仿真相机看到的 02 号门前地面目标点" data-alt-en="The goal on the floor outside door 02 as seen by the simulated camera in A"/>
+                    <svg viewBox="0 0 320 180" aria-hidden="true">
+                      <g class="floor-point">
+                        <ellipse rx="11.5" ry="6.2" fill="white" fill-opacity=".55" stroke="var(--green)" stroke-width="2"/>
+                        <ellipse rx="5.2" ry="2.9" fill="var(--green)"/>
+                        <path d="M12 0H25L51 -26" stroke="currentColor" fill="none" stroke-width="1.5"/>
+                        <rect x="46" y="-43" width="72" height="26" rx="4"/>
+                        <text x="82" y="-25" text-anchor="middle" fill="white">(u, v)</text>
+                      </g>
+                    </svg>
+                  </div>
+                  <h4 data-en="Goal Point">目标点</h4>
+                  <p data-en="A floor pixel and its depth define the 3D goal.">用地面像素和深度确定 02 号门前的目标点。</p>
+                </div>
+                <div>
+                  <div class="control-drawing">
+                    <img src="assets/images/door-actions.png" width="1280" height="720" loading="lazy" alt="机器人右转后，正对 02 号门。W 表示前进，D 表示右转。" data-alt-en="The robot faces door 02 after turning right. W indicates forward and D a right turn." />
+                    <svg viewBox="0 0 320 180" aria-hidden="true">
+                      <g transform="translate(160 90)" fill="white" style="filter:drop-shadow(0 1px 1px #14252299)">
+                        <circle r="1.6"/>
+                        <path d="M-10 0h5M5 0h5M0 -10v5M0 5v5" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
+                      </g>
+                      <g transform="translate(12 112)" text-anchor="middle" font-weight="bold" fill="white">
+                        <g stroke="white" stroke-opacity=".9">
+                          <rect x="29" width="25" height="25" rx="5" fill="#1a6d67"/>
+                          <rect y="29" width="25" height="25" rx="5" fill="#13201f99"/>
+                          <rect x="29" y="29" width="25" height="25" rx="5" fill="#13201f99"/>
+                          <rect x="58" y="29" width="25" height="25" rx="5" fill="#1a6d67"/>
+                        </g>
+                        <text x="41.5" y="18">W</text>
+                        <text x="12.5" y="47">A</text>
+                        <text x="41.5" y="47">S</text>
+                        <text x="70.5" y="47">D</text>
+                      </g>
+                    </svg>
+                  </div>
+                  <h4 data-en="Discrete Actions">离散动作</h4>
+                  <p data-en="W moves the robot forward 25 cm. D turns it 15° right.">W 表示前进 25 厘米，D 表示原地右转 15°。</p>
+                </div>
+                <div>
+                  <div class="control-drawing">
+                    <img src="assets/images/door-spline.png?v=b1aaa378d" width="1280" height="720" loading="lazy" alt="从机器人视角看，地面上的 32 个路点连成一条通向 02 号门的弧线。" data-alt-en="The robot sees 32 waypoints tracing a right turn across the floor toward door 02." />
+                    <svg viewBox="0 0 320 180" aria-hidden="true">
+                      <polyline id="sample-curve" stroke="var(--green)" stroke-width="3" stroke-linejoin="round" fill="none"/>
+                      <g class="sample-points"></g>
+                      <g class="sample-start">
+                        <path d="M-9 0H-21L-34 -13" stroke="currentColor" fill="none" stroke-width="1.5"/>
+                        <rect x="-74" y="-27" width="43" height="24" rx="4"/>
+                        <text x="-52" y="-10" text-anchor="middle" fill="white">P₁</text>
+                      </g>
+                      <g class="sample-end">
+                        <path d="M7 0H17L30 -13" stroke="currentColor" fill="none" stroke-width="1.5"/>
+                        <rect x="28" y="-27" width="51" height="24" rx="4"/>
+                        <text x="53" y="-10" text-anchor="middle" fill="white">P₃₂</text>
+                      </g>
+                    </svg>
+                  </div>
+                  <h4 data-en="B-Spline">B 样条</h4>
+                  <p data-en="32 waypoints trace the turn. The last one sets the local goal.">32 个路点描出转弯轨迹，终点是局部目标。</p>
+                </div>
+              </div>
+            </figure>
+          </section>
+          <section id="data">
+            <h2 data-en="How MoBoT-0.5 learns to move">机器人如何学习移动</h2>
+            <p data-en="We reconstruct real places in 3D so robots can practice finding their way, following people and passing through gates as layouts and foot traffic change.">
+              我们把真实场景重建成三维环境，让机器人在不同的布局和人流中练习找路、跟随行人和通过闸机。
+            </p>
+            <figure id="training" class="wide" aria-labelledby="film-title">
+              <div class="film-screen">
+                <video id="training-film" controls playsinline preload="none" width="1920" height="1080"
+                  aria-labelledby="film-title" poster="assets/flow/mobot-pipeline.jpg?v=4341609f3" src="assets/flow/mobot-pipeline.mp4?v=aebb07540">
+                  <track kind="subtitles" srclang="zh" label="中文 · 画面翻译" src="assets/flow/mobot-pipeline.zh.vtt?v=4370e37db" />
+                </video>
+                <button class="film-cover" type="button" aria-controls="training-film" hidden>
+                  <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><path d="M19 15v18l14-9z"/></svg>
+                  <span id="film-title" data-en="From 3D scenes to navigation training">从场景重建到导航训练</span>
+                  <time datetime="PT1M30S">01:30</time>
+                </button>
+              </div>
+              <div class="film-chapters" role="group" aria-label="视频章节 / Chapters">
+                <button type="button" data-start="0"><time>00:00</time><span data-en="Web data">互联网数据</span></button>
+                <button type="button" data-start="16"><time>00:16</time><span data-en="Scenes">场景重建</span></button>
+                <button type="button" data-start="37"><time>00:37</time><span data-en="Changes">环境变化</span></button>
+                <button type="button" data-start="47"><time>00:47</time><span data-en="Tasks">导航任务</span></button>
+                <button type="button" data-start="64"><time>01:04</time><span data-en="Actions">动作记录</span></button>
+                <button type="button" data-start="72.5"><time>01:12.5</time><span data-en="DAgger">专家纠偏</span></button>
+                <button type="button" data-start="80"><time>01:20</time><span data-en="Capture">实地采集</span></button>
+              </div>
+            </figure>
+            <h3 id="sources" data-en="Sources of mobility data">多源移动数据</h3>
+            <p data-en="MoBoT-0.5’s training data forms a pyramid. Data volume increases from field recordings at the top to simulations in the middle and web data at the base.">
+              MoBoT-0.5 的移动训练数据构成一座金字塔。从塔尖到塔底，依次是实地采集、仿真和互联网数据，数据量逐层增加。
+            </p>
+            <p data-en="In the field, we pair each frame from a robot or cart with its position and heading at the time of capture.">
+              实地采集时，我们将机器人和推车拍摄的每帧画面与当时的位置和朝向对齐。
+            </p>
+            <p data-en="We build simulation environments from several sources, including 3D Gaussian splatting (3DGS) reconstructions and 3D meshes of real places created through Real2Sim. In settings ranging from office corridors to outdoor walkways, we check that the robot has room to pass, then render what it would see along the route from different camera positions.">
+              我们整合多种来源的三维场景用于仿真，包括 3DGS 重建的实景和通过 Real2Sim 还原的三维网格（3D Mesh）场景。从写字楼走廊到户外步道，我们结合机身尺寸检查路线能否通行，并从不同视角渲染机器人沿途看到的画面。
+            </p>
+            <p data-en="On the web, we draw on street views and first-person (Ego) videos. In street views, we match the names of points of interest (POIs), such as shops and building entrances, to their locations in the image. In Ego videos, we estimate camera motion across frames to identify actions such as moving forward, turning and slowing down. We then interleave video frames with their motion captions in chronological order to create training examples.">
+              互联网数据包括街景和第一视角（Ego）视频。对于街景，我们标出商铺、楼栋入口等兴趣点（POI），将名称与画面中的位置配对。对于 Ego 视频，我们从连续画面中估计相机运动，还原前进、转弯、减速等动作，再将画面与对应的动作描述（Ego Motion Caption）按时间顺序交错排列，构成图文训练样本。
+            </p>
+            <div id="field-atlas" class="nd nd-collection" data-lane-index="1">
+              <div class="nd-browser" id="action-pyramid" role="group" aria-labelledby="sources">
+                <div class="al al-side" id="source-picker"></div>
+                <div class="nd-viewer">
+                  <div id="field-tabs" class="nd-tabs" role="group"></div>
+                  <div id="scene-rail" class="nd-rail" hidden>
+                    <button id="scene-prev" type="button"></button>
+                    <div id="sim-scenes" class="nd-thumbs" role="group"></div>
+                    <button id="scene-next" type="button"></button>
+                  </div>
+                  <figure id="data-sim-sample">
+                    <video id="sim-clip" muted playsinline controls loop preload="metadata"></video>
+                    <figcaption><span id="sim-heading"></span><span id="sim-caption"></span></figcaption>
+                  </figure>
+                  <figure class="al" id="action-sources" aria-labelledby="sources" hidden></figure>
+                  <figure id="data-gs" hidden>
+                    <div class="nd-stage nd-atlas">
+                      <iframe title="3DGS 场景与实例标注" allowfullscreen></iframe>
+                    </div>
+                    <figcaption>
+                      <span id="gs-heading"></span>
+                      <span data-en="Rotate the scene and select an object. In Paths, choose a destination on the green floor to see how the route avoids obstacles.">拖动旋转场景，点选物体查看标注。切换到「通行区域」，在绿色地面上选一个停点，观察路线如何绕开障碍。</span>
+                    </figcaption>
+                  </figure>
+                  <figure id="data-street" hidden>
+                    <div class="nd-stage nd-places">
+                      <div class="nd-street">
+                        <div class="nd-street-view">
+                          <div class="nd-street-image">
+                            <img id="street-photo" alt="" />
+                            <div id="street-pois" role="group" hidden></div>
+                            <a id="street-full" target="_blank" rel="noopener">
+                              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4H3v13h13v-5M10 3h7v7M17 3l-9 9"/></svg>
+                            </a>
+                          </div>
+                        </div>
+                        <div class="nd-geography">
+                          <div id="street-globe">
+                            <canvas tabindex="0" role="img"></canvas>
+                          </div>
+                          <div class="nd-place" aria-live="polite">
+                            <strong id="street-title"></strong>
+                            <small id="street-region"></small>
+                            <div id="street-scope" role="group"></div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="nd-rail">
+                      <button id="cities-prev" type="button" aria-controls="street-cities"></button>
+                      <div id="street-cities" class="nd-thumbs" role="group"></div>
+                      <button id="cities-next" type="button" aria-controls="street-cities"></button>
+                    </div>
+                    <figcaption class="nd-summary">
+                      <span data-en="Locating landmarks in street views">在街景中定位地标</span>
+                      <span id="street-caption"></span>
+                    </figcaption>
+                  </figure>
+                  <figure id="ego-replay" hidden>
+                    <div class="nd-ego-stage">
+                      <video id="ego-film" muted playsinline controls preload="metadata" width="960" height="540" aria-describedby="ego-caption"></video>
+                    </div>
+                    <div id="ego-walk">
+                      <div class="ego-meta">
+                        <strong>Ego Motion Caption</strong>
+                        <div class="ego-times">
+                          <button type="button" id="ego-back" aria-controls="ego-film"></button>
+                          <span id="ego-cue"></span>
+                          <button type="button" id="ego-next" aria-controls="ego-film"></button>
+                        </div>
+                        <button type="button" id="ego-original" aria-controls="ego-caption">英文原文</button>
+                      </div>
+                      <div id="ego-caption"></div>
+                    </div>
+                    <figcaption class="nd-summary">
+                      <span data-en="First-person motion">第一视角下的移动</span>
+                      <span id="ego-summary"></span>
+                    </figcaption>
+                  </figure>
+                </div>
+              </div>
+            </div>
+            <h3 id="route-intents" data-en="One video, multiple navigation tasks">一段视频，不止一种导航任务</h3>
+            <p data-en="A real-world video records the path someone took. The same footage can also reveal other destinations and ways to reach them.">
+              一段实拍视频记录了拍摄者实际走过的路线，画面中却蕴含着更多可能的导航任务。
+            </p>
+            <p data-en="At the station, the person filming walks toward the escalator. From the same starting point, a robot could follow that path, go left around the crowd to reach the lift, or go right to the stairs. We generate an instruction for each destination and annotate a candidate path. A single frame gives us several training examples that teach the model to choose different actions in the same setting as the goal changes.">
+              在车站，拍摄者走向扶梯。从同一位置出发，机器人既可以沿这条路线前往扶梯，也可以绕过人群，向左去直梯，或向右去楼梯。我们为每个目标生成导航指令，标注相应的候选路线，将同一帧画面扩展为多组导航训练样本，让模型学会在同一环境中根据任务意图选择不同的行动。
+            </p>
+            <div id="intent-study" class="nd">
+              <strong id="intent-title" aria-live="polite"></strong>
+              <div class="intent-compare">
+                <div id="intent-media">
+                  <div id="intent-map">
+                    <img alt="" loading="lazy" width="960" height="540"/>
+                    <svg id="intent-lines" viewBox="0 0 960 540" aria-hidden="true"></svg>
+                    <div id="intent-goals" role="group"></div>
+                  </div>
+                </div>
+                <div id="intent-instructions" role="group"></div>
+              </div>
+              <div class="nd-rail">
+                <button type="button" id="intent-prev" aria-controls="intent-scenes"></button>
+                <div id="intent-scenes" class="nd-thumbs" role="group"></div>
+                <button type="button" id="intent-next" aria-controls="intent-scenes"></button>
+              </div>
+              <div id="intent-note"></div>
+            </div>
+            <h3 id="execution" data-en="Learning from expert corrections">从专家纠偏中学习</h3>
+            <p data-en="Experts usually steer around obstacles well in advance, so successful demonstrations rarely show how to recover when the robot gets too close. In a tight space, the robot may need to brake, back up and then turn. To capture these situations, we run the current policy in simulation and use DAgger to collect expert corrections starting from the robot’s actual position and heading.">
+              专家示范时通常会提前绕开障碍物，因此成功轨迹中很少包含机器人过于接近障碍物时的恢复动作。在狭窄的空间里，机器人可能需要先制动、倒车，再调整朝向。为了覆盖这些状态，我们在仿真环境中运行当前策略，再用 DAgger 从机器人实际到达的位姿采集专家纠偏示范。
+            </p>
+            <div id="recovery-study">
+              <template id="recovery-controls">
+                <div class="demo-controls">
+                  <button type="button" class="demo-play" aria-label="播放">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path class="pause" d="M6 4h4v16H6zm8 0h4v16h-4z" />
+                      <path class="play" d="M6 3v18l15-9z" />
+                    </svg>
+                  </button>
+                  <span class="demo-time">00:00</span>
+                  <input type="range" min="0" max="1" value="0" step="0.01" aria-label="播放进度" />
+                  <span class="demo-duration"></span>
+                  <button type="button" class="demo-fullscreen" aria-label="全屏" hidden>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path class="expand" d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" />
+                      <path class="shrink" d="M9 3v6H3m18 0h-6V3m0 18v-6h6M3 15h6v6" />
+                    </svg>
+                  </button>
+                </div>
+              </template>
+              <figure id="chair-recovery">
+                <div class="demo-player">
+                  <div class="demo-screen recovery-screen">
+                    <video id="chair-recovery-video" controls muted playsinline loop preload="none" width="960" height="1800"
+                      aria-label="全程重规划与局部纠偏，上方斜视，下方俯视 / Early replanning and local correction, angled view above and top view below"
+                      aria-describedby="chair-note" data-src="assets/flow/chair-recovery-dual-wide.mp4?v=29249345e"
+                      data-poster="assets/flow/chair-recovery-dual-wide.jpg?v=4f4fb5e9f"
+                      poster="assets/flow/chair-recovery-dual.jpg?v=16bd5a368" src="assets/flow/chair-recovery-dual.mp4?v=1171073e2"></video>
+                    <div class="recovery-tag">
+                      <b data-en="Local correction">局部纠偏</b>
+                      <span data-frame="0" hidden data-en="Approaching">接近椅子</span>
+                      <span data-frame="42" hidden data-en="Braking">减速制动</span>
+                      <span data-frame="56" data-en="Stopped">刹停</span>
+                      <span data-frame="68" hidden data-en="Reversing">倒车</span>
+                      <span data-frame="94" hidden data-en="Turning away">转向绕行</span>
+                      <span data-frame="151" hidden data-en="Rejoining route">回到原路线</span>
+                      <span data-frame="196" hidden data-en="Arrived">抵达终点</span>
+                    </div>
+                    <div class="recovery-tag">
+                      <b data-en="Early replanning">全程重规划</b>
+                      <span data-frame="0" data-en="Steering clear">提前绕行</span>
+                      <span data-frame="129" hidden data-en="Arrived">抵达终点</span>
+                    </div>
+                  </div>
+                </div>
+                <figcaption id="chair-note">
+                  <span data-en="Simulation · 86 cm body width">仿真 · 机身宽 86 厘米</span>
+                  <button type="button" data-seek-frame="42" data-en="Brake · 7.4 cm clearance">刹停 · 距椅子 7.4 厘米</button>
+                  <button type="button" data-seek-frame="68" data-en="Reverse · 34 cm">倒车 · 34 厘米</button>
+                </figcaption>
+              </figure>
+            </div>
+            <h3 id="agentic-trajectories" data-en="Building agentic trajectories">Agentic 轨迹数据构建</h3>
+            <h4 id="agentic-sft" data-en="SFT · Learning navigation from demonstrations">监督微调 · 从示范中学习导航</h4>
+            <p data-en="A teacher agent explores in simulation. We keep successful trajectories and some attempts where it correctly reports failure. We also mix in general-purpose agent data from multiple harnesses, covering tasks such as coding, web search and computer use.">我们让教师智能体在仿真中自主探索，保留成功轨迹和部分如实报告失败的记录。我们还混入了来自多种运行框架（harness）的通用智能体数据，涵盖编程、联网搜索和计算机使用等任务。</p>
+            <figure id="trajectory-build" aria-labelledby="agentic-sft">
+              <ol>
+                <li>
+                  <svg viewBox="0 0 112 80" aria-hidden="true">
+                    <path fill="var(--tint)" d="M14 12h84v56H14z" />
+                    <path d="M14 34h22v16m0-38v10m23-10v25h16m-16 31V52h21m18-12H87" />
+                    <path class="route-ink" stroke-dasharray="3 4" d="M25 54v4h16q7 0 7-7q0-6 7-6h20q9 0 9-9v-3" />
+                    <circle cx="25" cy="54" r="4" fill="var(--paper)" class="route-ink" />
+                    <path d="M84 34c-3-4-10-11-10-16a10 10 0 1 1 20 0c0 5-7 12-10 16Z" fill="var(--green)" stroke="none" />
+                    <circle cx="84" cy="18" r="3.5" fill="var(--paper)" stroke="none" />
+                  </svg>
+                  <strong data-en="Set the task">设定任务</strong>
+                  <span data-en="Check reachability">验证起终点可达</span>
+                </li>
+                <li>
+                  <svg viewBox="0 0 112 80" aria-hidden="true">
+                    <path fill="var(--green-soft)" stroke="none" d="m68 17 30-13q8 13 0 26Z" />
+                    <path class="route-ink" stroke-dasharray="3 4" d="m68 17 30-13M68 17l30 13M9 65h89" />
+                    <path d="M39 44 28 53v8m31-17 10 9v8" stroke-width="3" />
+                    <g fill="currentColor"><circle cx="28" cy="61" r="4"/><circle cx="69" cy="61" r="4"/></g>
+                    <path d="M45 45 35 55v9m29-19 12 10v9M53 37l7-19" stroke-width="2.6" />
+                    <rect x="54" y="12" width="15" height="9" rx="2" fill="currentColor"/>
+                    <circle cx="65" cy="16.5" r="2" fill="var(--paper)" stroke="none"/>
+                    <rect x="31" y="34" width="39" height="15" rx="5" fill="var(--paper)"/>
+                    <path class="route-ink" d="M59 40h6" />
+                    <g fill="currentColor"><circle cx="35" cy="64" r="5"/><circle cx="76" cy="64" r="5"/></g>
+                    <path d="M8 43h14m-9 6h8" />
+                  </svg>
+                  <strong data-en="Explore">自主探索</strong>
+                  <span data-en="Observe, act, retry">观察、行动与纠错</span>
+                </li>
+                <li>
+                  <svg viewBox="0 0 112 80" aria-hidden="true">
+                    <rect x="15" y="10" width="54" height="38" rx="4" fill="var(--tint)"/>
+                    <path d="m15 40 16-15 12 12 7-7 18 14" />
+                    <circle cx="47" cy="21" r="4" stroke="none" fill="var(--green)"/>
+                    <rect x="42" y="30" width="54" height="38" rx="4" fill="var(--paper)"/>
+                    <path d="M42 40h54m-46-5h1m5 0h1"/>
+                    <path class="route-ink" d="m60 48-6 6 6 6m18-12 6 6-6 6m-6-14-6 16"/>
+                    <path d="M24 55v7h10m-4-4 4 4-4 4" />
+                  </svg>
+                  <strong data-en="Log each turn">记录交互</strong>
+                  <span data-en="Views, calls, feedback">画面、工具调用与反馈</span>
+                </li>
+                <li>
+                  <svg viewBox="0 0 112 80" aria-hidden="true">
+                    <circle cx="52" cy="39" r="27" fill="var(--tint)"/>
+                    <circle cx="52" cy="39" r="17" fill="var(--paper)"/>
+                    <path d="M52 6v12m0 42v12M19 39h12m42 0h12"/>
+                    <path d="m52 29 8 18-8-4-8 4Z" fill="var(--green)" stroke="none" transform="rotate(36 52 39)"/>
+                    <circle cx="76" cy="57" r="13" fill="var(--green)" stroke="var(--paper)" stroke-width="2"/>
+                    <path d="m70 57 4 4 8-8" stroke="var(--paper)" stroke-width="2.4"/>
+                  </svg>
+                  <strong data-en="Verify the result">核验结果</strong>
+                  <span data-en="Check the final pose">核对终点和朝向</span>
+                </li>
+              </ol>
+            </figure>
+            <p id="decision-samples" data-en="At each turn, the model uses the task instruction and observations so far to predict the next subgoal and action call. Only the model’s output for that turn contributes to the training loss.">每一轮，模型根据任务指令和截至当前的观测，预测下一步的子目标和动作调用。训练时，只对模型在本轮的输出计算损失。</p>
+            <h4 id="agentic-rl" data-en="Closed-loop RL · Improving decisions through trial and error">闭环强化学习 · 从试错中改进决策</h4>
+            <p data-en="The model explores in simulation, decides when to stop and learns from the outcome. For direct control, it tries each task eight times. We compare the rewards within each group to update the policy.">模型在仿真中自主探索，决定何时停下，再从结果中学习。直接控制时，模型对同一个任务尝试 8 次。我们比较组内各条轨迹的奖励，用于更新策略。</p>
+            <h5 data-en="Reward design">奖励设计</h5>
+            <p data-en="At the end of each episode, the agent receives a reward of 1 for success and 0 for failure.">任务结束时，成功的轨迹获得奖励 1，失败的轨迹获得奖励 0。</p>
+            <figure id="rollout-branches" aria-labelledby="rollout-title">
+              <figcaption id="rollout-title" data-en="Example · From the library entrance, walk through the stacks to Study Room 2">示例任务 · 从图书馆入口穿过书架区，前往 2 号自习室</figcaption>
+              <svg class="symbols" aria-hidden="true">
+                <defs>
+                  <g id="library-shelf" stroke="none">
+                    <rect width="92" height="16" rx="3" fill="#d7c4a7"/>
+                    <path d="M4 8h84" stroke="#aa9376"/>
+                    <path d="M8 4h14m4 0h6m11 0h15m7 0h19M8 12h9m5 0h23m6 0h8m4 0h14" stroke="#fff8eb" stroke-width="4" stroke-dasharray="3 2"/>
+                  </g>
+                  <g id="library-desk" stroke="#9bada9" stroke-width="1.2">
+                    <rect x="-14" y="-15" width="10" height="9" rx="3" fill="var(--chair, #cfddda)"/>
+                    <rect x="4" y="-15" width="10" height="9" rx="3" fill="var(--chair, #cfddda)"/>
+                    <rect x="-20" y="-7" width="40" height="16" rx="3" fill="var(--paper)"/>
+                  </g>
+                  <g id="library-plant" stroke="none">
+                    <circle r="10" fill="#c4d8c7"/>
+                    <path d="M0 1Q-12 1-7-6Q1-6 0 1M0 1Q1-9 7-6Q9 1 0 1M0 1Q7 7 0 9Q-6 6 0 1" fill="#759e84"/>
+                  </g>
+                  <g id="library-plan">
+                    <rect width="340" height="244" rx="12" fill="var(--tint)" stroke="none"/>
+                    <path d="M12 88V12H328V88Z" fill="var(--room, #e9efed)" stroke="none"/>
+                    <path d="M170 12H328V88H170Z" fill="var(--room-goal, #dcefe8)" stroke="none"/>
+                    <path d="M32 233H12V12H328V233H68M170 12V88M12 88H74M110 88H234M270 88H328" stroke="#819691" stroke-width="4"/>
+                    <path d="M35 12H141M197 12H303" stroke="#bad9e5" stroke-width="5"/>
+                    <g text-anchor="middle" font-size="14" font-weight="600" stroke="none" fill="var(--room-label, #354b47)">
+                      <text x="91" y="33" data-en="Study Room 1">1 号自习室</text>
+                      <text x="250" y="33" data-en="Study Room 2" fill="var(--green)">2 号自习室</text>
+                      <text x="79" y="228" text-anchor="start" data-en="Entrance">入口</text>
+                    </g>
+                    <use href="#library-desk" x="47" y="60"/><use href="#library-desk" x="137" y="60"/>
+                    <use href="#library-desk" x="207" y="60"/><use href="#library-desk" x="297" y="60"/>
+                    <use href="#library-shelf" x="26" y="132"/><use href="#library-shelf" x="26" y="169"/>
+                    <use href="#library-shelf" x="163" y="132"/><use href="#library-shelf" x="163" y="169"/>
+                    <use href="#library-plant" x="31" y="109"/><use href="#library-plant" x="304" y="211"/>
+                    <use href="#library-desk" x="293" y="139"/><use href="#library-desk" x="293" y="177"/>
+                    <path d="M50 220V213Q50 203 60 203H129Q141 203 141 191V121" stroke-width="3.5"/>
+                    <path d="M88 198L94 203L88 208M136 162L141 156L146 162" stroke-width="3"/>
+                    <circle cx="50" cy="221" r="5" fill="var(--paper)" stroke-width="3"/>
+                  </g>
+                </defs>
+              </svg>
+              <ol class="library-routes">
+                <li>
+                  <svg viewBox="0 0 340 244" aria-hidden="true">
+                    <use href="#library-plan"/>
+                    <path d="M141 121Q141 109 129 109H104Q92 109 92 97V60" stroke-width="3.5"/>
+                    <circle cx="92" cy="60" r="11" fill="currentColor" stroke="none"/>
+                    <path d="M88 56L96 64M96 56L88 64" stroke="var(--paper)" stroke-width="2.5"/>
+                  </svg>
+                  <strong data-en="Turn left into Study Room 1">左转误入 1 号自习室</strong>
+                  <span data-en="Failure · Reward 0">失败 · 奖励 0</span>
+                </li>
+                <li>
+                  <svg viewBox="0 0 340 244" aria-hidden="true">
+                    <use href="#library-plan"/>
+                    <path d="M141 121Q141 109 153 109H240Q252 109 252 97V60" stroke-width="3.5"/>
+                    <path d="M195 104L201 109L195 114" stroke-width="3"/>
+                    <circle cx="252" cy="60" r="11" fill="currentColor" stroke="none"/>
+                    <path d="M247 60L251 64L257 56" stroke="var(--paper)" stroke-width="2.5"/>
+                  </svg>
+                  <strong data-en="Turn right into Study Room 2">右转抵达 2 号自习室</strong>
+                  <span data-en="Success · Reward 1">成功 · 奖励 1</span>
+                </li>
+              </ol>
+            </figure>
+            <h5 data-en="Asynchronous rollouts">异步采样</h5>
+            <p data-en="While one simulator waits for a new frame or an action to finish, others keep running. Training starts as soon as a batch of complete groups is ready. To match the quality of synchronous training, we discard groups more than four updates behind and use token-level truncated importance sampling (Token-TIS) to correct for policy differences, with asynchronous sampling running about 3.7× as fast as synchronous sampling.">一个仿真环境等待画面渲染或动作执行时，其他环境继续采样。凑齐一批完整的轨迹组后，就可以更新策略。为对齐同步训练效果，我们丢弃滞后超过 4 轮的轨迹组，并用逐词元截断重要性采样（Token-TIS）校正采样策略与训练策略的偏差，异步采样速度约为同步采样的 3.7 倍。</p>
+            <figure id="sandbox-rollouts" aria-labelledby="sandbox-title">
+              <div class="sandbox-heading">
+                <strong id="sandbox-title" data-en="Asynchronous rollouts · Illustration">异步仿真时序示意</strong>
+              </div>
+              <div class="sandbox-chart" aria-hidden="true">
+                <span data-en="Group">原组</span>
+                <div class="sandbox-axis"><span>πₖ</span><b data-en="Policy update">策略更新</b><b data-en="Weight sync">权重同步</b><span>πₖ₊₁</span></div>
+                <span data-en="Done">完成</span>
+                <strong>A</strong><div class="sandbox-group"></div><span class="sandbox-count"></span>
+                <strong>B</strong><div class="sandbox-group"></div><span class="sandbox-count"></span>
+                <strong>C</strong><div class="sandbox-group"></div><span class="sandbox-count"></span>
+                <div class="sandbox-cursor"></div>
+              </div>
+              <div class="sandbox-key">
+                <span data-en="Original rollouts">原组轨迹</span>
+                <span class="scene-switch" data-en="Scene change">场景切换</span>
+                <span class="queued-rollout" data-en="Queued rollouts">补入的轨迹</span>
+                <span data-en="Waiting for render or action">等待渲染或动作</span>
+                <span data-en="Policy update">策略更新</span>
+                <span data-en="Weight sync">权重同步</span>
+              </div>
+              <div class="sandbox-phases" role="group" aria-labelledby="sandbox-title">
+                <button class="sandbox-toggle" type="button" aria-label="播放 / Play">
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4l10 6-10 6Z"/><path d="M5 4h3v12H5zm7 0h3v12h-3z"/></svg>
+                </button>
+                <button type="button" data-phase="0" data-en="Continuous sampling">并行补位</button>
+                <button type="button" data-phase="1" data-en="Policy update">策略更新</button>
+                <button type="button" data-phase="2" data-en="Resume">恢复采样</button>
+              </div>
+              <figcaption>
+                <span data-en="Each line is a sampling slot. When a rollout finishes, the simulator switches scenes before starting the next queued rollout. Counts track the original groups only.">每条线代表一个采样槽位。一条轨迹结束后，仿真环境切换场景，再开始下一条轨迹。右侧只统计原组完成数。</span>
+                <span data-en="Group A is complete. Once enough groups are ready, generation pauses for the policy update and weight sync.">A 组已完成。凑齐一批完整组后，暂停生成，更新策略并同步权重。</span>
+                <span data-en="After weight sync, unfinished rollouts resume, including those that started in freed slots before the update.">权重同步后，所有未完成的轨迹继续运行，包括更新前已经补入的轨迹。</span>
+              </figcaption>
+            </figure>
+            <h3 id="data-summary" data-en="Training data at a glance">训练数据汇总</h3>
+            <p data-en="We designed navigation tasks in 10,000 simulated 3D scenes spanning a variety of environments and layouts. After filtering first-person videos collected from the web, we retained 2,500 hours of footage. We combined these sources with field recordings and trajectories to build a navigation training set of 500,000 episodes. Each episode can yield multiple examples, one for each decision point, so the model can learn when to turn, take a detour or stop.">
+              我们在 1 万个类型和布局各异的 3D 仿真场景中设计了导航任务。我们还从互联网收集并筛选第一视角视频，最终保留了 2,500 小时的素材。结合实地采集的画面和移动轨迹，我们共构建了 50 万个导航训练回合。每个回合可按决策时刻拆分为多条样本，让模型学习何时转向、绕行或停下。
+            </p>
+            <p data-en="The mid-training dataset for MoBoT-0.5 contains 75 million examples covering navigation, spatial reasoning, driving decisions and general visual question answering. The post-training dataset contains 11 million examples.">
+              MoBoT-0.5 的中训练数据集涵盖导航、空间推理、驾驶决策和通用视觉问答，共计 7,500 万条样本。后训练数据集包含 1,100 万条样本。
+            </p>
+          </section>
+          <section id="evaluation">
+            <h2 id="scale-study" data-en="Experimental results">实验结果</h2>
+            <h3 id="scaling" data-en="Data scaling">数据规模与能力</h3>
+            <p
+              data-en="We varied the number of navigation trajectories during continued pretraining (CPT) and evaluated each checkpoint on five navigation benchmarks after fine-tuning. Mean success rose from 55.6% at baseline to 68.0% at the final checkpoint, a gain of 12.5 percentage points."
+            >
+              我们在持续预训练（CPT）中调整导航轨迹的数量，微调后用五项导航基准评估各个检查点。五项平均成功率从基线的 55.6% 提高到最后一组的 68.0%，提升了 12.5 个百分点。
+            </p>
+            <figure class="episode-figure" aria-labelledby="episode-title">
+              <div class="plot-title">
+                <strong id="episode-title" data-en="CPT · Navigation after fine-tuning">CPT · 微调后导航表现</strong>
+                <div id="episode-views" class="tabs" role="group" aria-labelledby="episode-title"></div>
+              </div>
+              <div class="plot-unit" data-en="Success rate (%)">成功率（%）</div>
+              <div id="episode-plot"></div>
+            </figure>
+            <p data-en="Object navigation saw the largest gains. Success on HM3D ObjectNav v2 rose from 52.1% at baseline to 77.6% at the final checkpoint. Between 1/4 and 1/2, success rose on R2R and RxR but fell on all three object navigation tasks, bringing the average down.">
+              目标导航的提升最明显，其中 HM3D ObjectNav v2 的成功率从 52.1% 升至 77.6%。从 1/4 到 1/2，R2R 和 RxR 的成功率有所提高，但三项目标导航任务的成功率均有回落，拉低了五项平均值。
+            </p>
+            <div id="field">
+              <h3 id="results" data-en="Benchmark results">基准评测结果</h3>
+              <p
+                class="lead"
+                data-en="We evaluated MoBoT-0.5 Lite (4B) on mobile navigation, spatial reasoning and autonomous driving, using a separate checkpoint for each task family. We evaluated MoBoT-0.5 Flash (122B) on navigation only. For each navigation benchmark, we show the top scores among specialist models and frontier models in Table 2."
+              >
+                我们分别用独立的模型检查点评测 MoBoT-0.5 Lite（4B）在移动导航、空间推理和自动驾驶上的表现。MoBoT-0.5 Flash（122B）仅评测移动导航。每项导航评测按表 2 分组，分别展示专有模型和前沿模型中得分最高的对照模型。
+              </p>
+            </div>
+            <div id="bench-tabs" class="tabs"></div>
+            <div class="benchmarks">
+              <div class="chart-header">
+                <div class="chart-key"></div>
+                <span id="chart-unit"></span>
+              </div>
+              <div id="chart" role="list" aria-labelledby="results chart-unit"></div>
+            </div>
+            <p id="finding" aria-live="polite"></p>
+            <details class="report-cases" id="score-details">
+              <summary id="score-title"></summary>
+              <div class="benchmarks score-scroll" tabindex="0" role="region" aria-labelledby="score-title">
+                <table id="score-table" aria-labelledby="score-title" aria-describedby="score-note"></table>
+              </div>
+              <p id="score-note" class="study-note"></p>
+            </details>
+            <h3 id="cost" data-en="Inference cost">推理成本</h3>
+            <p data-en="On VLN-CE, MoBoT-0.5 Lite averages 79.0% success across R2R and RxR at an estimated $0.0009 per episode. MoBoT-0.5 Flash averages 83.9%.">在 VLN-CE 的 R2R 和 RxR 两项评测中，MoBoT-0.5 Lite 的平均成功率为 79.0%，每回合推理成本约为 $0.0009。MoBoT-0.5 Flash 的平均成功率为 83.9%。</p>
+            <figure class="wide cost-figure" aria-labelledby="cost">
+              <div class="plot-title">
+                <strong data-en="VLN-CE · R2R and RxR average">VLN-CE · R2R 与 RxR 平均表现</strong>
+              </div>
+              <div class="plot-unit" data-en="Success rate (%)">成功率（%）</div>
+              <div id="cost-plot" class="plot-area" role="img" aria-describedby="cost-note"></div>
+              <div
+                class="cost-axis"
+                data-en="Mean inference cost (USD per episode, log scale)"
+              >
+                平均推理成本（美元 / 回合，对数刻度）
+              </div>
+              <figcaption
+                id="cost-note"
+                data-en="The dashed line shows the highest success rate within each budget. ≈ marks estimated costs."
+              >
+                虚线表示各预算下的最高成功率。≈ 表示估算成本。
+              </figcaption>
+            </figure>
+            <p id="best"></p>
+          </section>
+          <section id="tasks-title">
+            <div class="demo-header">
+              <h2 id="tasks-heading" data-en="All real-world tasks">全部真机任务</h2>
+              <a class="demo-jump" href="#real-world" data-en="Back to highlights">返回精选看点</a>
+            </div>
+            <div id="demo-tasks" role="region" aria-labelledby="tasks-heading">
+              <div class="task-block">
+                <div class="task-toolbar">
+                  <h4 id="long-range" data-en="Complex tasks">复杂任务</h4>
+                </div>
+                <p data-en="Complex tasks test how well the robot plans several steps, keeps track of constraints and decides when the job is done. When guiding someone to several places, the robot needs to visit them in order and remember where to wait. To find a room for eight, it has to check the seats inside and keep looking if there are too few.">复杂任务考察机器人能否把一句指令分解成多个步骤，记住每一步的要求，并判断何时才算完成。带人前往多个地点时，要按指定顺序到达各站，并在约定的位置等候。为八个人找会议室时，看清门牌后还得进门数一数座位。如果只够坐四个人，就要继续找。</p>
+                <div class="demo-cases" role="group" aria-labelledby="long-range">
+                  <button type="button" data-clip="barley-water" data-src="assets/gallery/videos/barley-water.mp4?v=a9279ba32" data-preview-src="assets/gallery/previews/barley-water.mp4?v=65167d8f0" aria-controls="task-detail" aria-haspopup="dialog">
+                    <img src="assets/gallery/posters/barley-water.jpg?v=92e2687cb" alt="" loading="lazy" />
+                    <span data-en="Find a drink">寻找薏米水</span>
+                  </button>
+                  <button type="button" data-clip="meeting" data-src="assets/gallery/videos/meeting.mp4?v=7283efdd7" data-preview-src="assets/gallery/previews/meeting.mp4?v=bb6dc3123" aria-controls="task-detail" aria-haspopup="dialog">
+                    <img src="assets/gallery/posters/meeting.jpg?v=0b6e5eb08" alt="" loading="lazy" />
+                    <span data-en="Room for eight">八人会议室</span>
+                  </button>
+                  <button type="button" data-clip="snack-delivery" data-src="assets/gallery/videos/snack-delivery.mp4?v=19563f557" data-preview-src="assets/gallery/previews/snack-delivery.mp4?v=b5c93ebee" aria-controls="task-detail" aria-haspopup="dialog">
+                    <img src="assets/gallery/posters/snack-delivery.jpg?v=1425e9f10" alt="" loading="lazy" />
+                    <span data-en="Snack delivery">配送零食</span>
+                  </button>
+                  <button type="button" data-clip="restroom" data-src="assets/gallery/videos/restroom.mp4?v=e655c9ce5" data-preview-src="assets/gallery/previews/restroom.mp4?v=5d91c2b64" aria-controls="task-detail" aria-haspopup="dialog">
+                    <img src="assets/gallery/posters/restroom.jpg?v=69bec95f2" alt="" loading="lazy" />
+                    <span data-en="Restroom">去洗手间</span>
+                  </button>
+                  <button type="button" data-clip="burger-photo" data-src="assets/gallery/videos/burger-photo.mp4?v=4ce5e18c5" data-preview-src="assets/gallery/previews/burger-photo.mp4?v=2718a4fe4" aria-controls="task-detail" aria-haspopup="dialog">
+                    <img src="assets/gallery/posters/burger-photo.jpg?v=21bd8da7c" alt="" loading="lazy" />
+                    <span data-en="Group photo">公仔合照</span>
+                  </button>
+                  <button type="button" data-clip="coffee-meal" data-src="assets/gallery/videos/coffee-meal.mp4?v=65f4b09e7" data-preview-src="assets/gallery/previews/coffee-meal.mp4?v=9c88f75b1" aria-controls="task-detail" aria-haspopup="dialog">
+                    <img src="assets/gallery/posters/coffee-meal.jpg?v=c3a9e85d8" alt="" loading="lazy" />
+                    <span data-en="Two stops">咖啡和午餐</span>
+                  </button>
+                  <button type="button" data-clip="clinic" data-src="assets/gallery/videos/clinic.mp4?v=8cda38ada" data-preview-src="assets/gallery/previews/clinic.mp4?v=c0a838f63" aria-controls="task-detail" aria-haspopup="dialog">
+                    <img src="assets/gallery/posters/clinic.jpg?v=8bb8ba041" alt="" loading="lazy" />
+                    <span data-en="TCM clinic">宁和堂中医</span>
+                  </button>
+                  <button type="button" data-clip="gym" data-src="assets/gallery/videos/gym.mp4?v=8a193c12b" data-preview-src="assets/gallery/previews/gym.mp4?v=d38d46267" aria-controls="task-detail" aria-haspopup="dialog">
+                    <img src="assets/gallery/posters/gym.jpg?v=fbc969177" alt="" loading="lazy" />
+                    <span data-en="Find the gym">去健身馆</span>
+                  </button>
+                  <button type="button" data-clip="parking" data-src="assets/gallery/videos/parking.mp4?v=b72d20527" data-preview-src="assets/gallery/previews/parking.mp4?v=b2e93f5c3" aria-controls="task-detail" aria-haspopup="dialog">
+                    <img src="assets/gallery/posters/parking.jpg?v=3437c2b53" alt="" loading="lazy" />
+                    <span data-en="Space 034">车位寻车</span>
+                  </button>
+                  <button type="button" data-clip="massage-chairs" data-src="assets/gallery/videos/massage-chairs.mp4?v=5c81a2d73" data-preview-src="assets/gallery/previews/massage-chairs.mp4?v=c3aecdc95" aria-controls="task-detail" aria-haspopup="dialog">
+                    <img src="assets/gallery/posters/massage-chairs.jpg?v=d0db27799" alt="" loading="lazy" />
+                    <span data-en="Massage chairs">找按摩椅</span>
+                  </button>
+                </div>
+              </div>
+              <div class="task-block">
+                <div class="task-toolbar">
+                  <h4 id="short-range" data-en="Simple tasks">简单任务</h4>
+                </div>
+                <p data-en="Each simple task focuses on one navigation skill. For object and place searches, the robot must match a description or photo to what it sees and distinguish similar objects or storefronts. When following someone, it needs to keep track of the same person through turns. When following a route, it must interpret directions or arrows and choose the right path at each junction.">每项简单任务集中考察一种基本导航能力。找物或找地点时，机器人要把文字描述或参考照片与眼前的场景对应起来，从相似的物品或店面中认出目标。跟随行人时，转弯后还要跟对人。按路线行进时，则要看懂方向提示，在路口选对路。</p>
+                <div class="demo-cases" role="group" aria-labelledby="short-range">
+                  <button type="button" data-clip="object-search" data-src="assets/gallery/videos/object-search.mp4?v=76c202499" data-preview-src="assets/gallery/previews/object-search.mp4?v=4857ed781" aria-controls="task-detail" aria-haspopup="dialog">
+                    <img src="assets/gallery/posters/object-search.jpg?v=c70a476e2" alt="" loading="lazy" />
+                    <span data-en="Object search">物品搜索</span>
+                  </button>
+                  <button type="button" data-clip="image-object" data-src="assets/gallery/videos/image-object.mp4?v=70d215e6b" data-preview-src="assets/gallery/previews/image-object.mp4?v=083394214" aria-controls="task-detail" aria-haspopup="dialog">
+                    <img src="assets/gallery/posters/image-object.jpg?v=ba15015dd" alt="" loading="lazy" />
+                    <span data-en="Object by photo">以图寻物</span>
+                  </button>
+                  <button type="button" data-clip="place-search" data-src="assets/gallery/videos/place-search.mp4?v=458b897f9" data-preview-src="assets/gallery/previews/place-search.mp4?v=b24254a6e" aria-controls="task-detail" aria-haspopup="dialog">
+                    <img src="assets/gallery/posters/place-search.jpg?v=fd12ecfeb" alt="" loading="lazy" />
+                    <span data-en="Place search">地点搜索</span>
+                  </button>
+                  <button type="button" data-clip="image-place" data-src="assets/gallery/videos/image-place.mp4?v=2b7b283db" data-preview-src="assets/gallery/previews/image-place.mp4?v=70f25d5eb" aria-controls="task-detail" aria-haspopup="dialog">
+                    <img src="assets/gallery/posters/image-place.jpg?v=235e5db33" alt="" loading="lazy" />
+                    <span data-en="Place by photo">以图寻址</span>
+                  </button>
+                  <button type="button" data-clip="person-following" data-src="assets/gallery/videos/person-following.mp4?v=bf6c87f2c" data-preview-src="assets/gallery/previews/person-following.mp4?v=4e8cfd0c4" aria-controls="task-detail" aria-haspopup="dialog">
+                    <img src="assets/gallery/posters/person-following.jpg?v=811dac824" alt="" loading="lazy" />
+                    <span data-en="Person following">行人跟随</span>
+                  </button>
+                  <button type="button" data-clip="route-navigation" data-src="assets/gallery/videos/route-navigation.mp4?v=52b2e02cd" data-preview-src="assets/gallery/previews/route-navigation.mp4?v=cf071be88" aria-controls="task-detail" aria-haspopup="dialog">
+                    <img src="assets/gallery/posters/route-navigation.jpg?v=380fd5d92" alt="" loading="lazy" />
+                    <span data-en="Route navigation">路线导航</span>
+                  </button>
+                  <button type="button" data-clip="ar-navigation" data-src="assets/gallery/videos/ar-navigation.mp4?v=5988ab27c" data-preview-src="assets/gallery/previews/ar-navigation.mp4?v=69c29c7f7" aria-controls="task-detail" aria-haspopup="dialog">
+                    <img src="assets/gallery/posters/ar-navigation.jpg?v=46273b507" alt="" loading="lazy" />
+                    <span data-en="AR navigation">AR 领航</span>
+                  </button>
+                </div>
+              </div>
+              <div class="task-block">
+                <div class="task-toolbar">
+                  <h4 id="applications" data-en="Applications">应用任务</h4>
+                </div>
+                <p data-en="On a delivery, the robot visits each stop in order, finds the building entrance and takes the right elevator. When filming a skateboarder, it adjusts its speed and camera angle to keep the rider in frame through turns.">配送时，机器人要按顺序到达取送点，找到楼栋入口，搭乘正确的电梯。跟拍滑板手时，它要随对方的速度和转向调整机位，让人始终留在画面里。</p>
+                <div class="demo-cases" role="group" aria-labelledby="applications">
+                  <button type="button" data-clip="delivery-route" data-src="assets/gallery/videos/delivery-route.mp4?v=395aba417" data-preview-src="assets/gallery/previews/delivery-route.mp4?v=ef46e5346" aria-controls="task-detail" aria-haspopup="dialog">
+                    <img src="assets/gallery/posters/delivery-route.jpg?v=ae80bd15c" alt="" loading="lazy" />
+                    <span data-en="Multi-stop delivery">室外连续配送</span>
+                  </button>
+                  <button type="button" data-clip="delivery-indoor" data-src="assets/gallery/videos/delivery-indoor.mp4?v=88c8ed984" data-preview-src="assets/gallery/previews/delivery-indoor.mp4?v=d188a1d5b" aria-controls="task-detail" aria-haspopup="dialog">
+                    <img src="assets/gallery/posters/delivery-indoor.jpg?v=b511e267c" alt="" loading="lazy" />
+                    <span data-en="Street to office">跨室内外配送</span>
+                  </button>
+                  <button type="button" data-clip="camera-operator" data-src="assets/gallery/videos/camera-operator.mp4?v=133e2dd7a" data-preview-src="assets/gallery/previews/camera-operator.mp4?v=16c35e9ad" aria-controls="task-detail" aria-haspopup="dialog">
+                    <img src="assets/gallery/posters/camera-operator.jpg?v=dfb33bac3" alt="" loading="lazy" />
+                    <span data-en="Robot camera operator">跟拍机器人</span>
+                  </button>
+                </div>
+              </div>
+              <template>
+                <div class="task-browse" role="group">
+                  <button type="button" class="task-motion" aria-label="暂停预览">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h3v12H3zM10 2h3v12h-3z"/></svg>
+                  </button>
+                  <input class="case-scrub" type="range" min="1" step="1" value="1" aria-label="选择案例" />
+                  <span class="case-position" aria-live="polite" aria-atomic="true"></span>
+                  <button type="button" class="case-previous" aria-label="上一个案例"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2 5 8l6 6"/></svg></button>
+                  <button type="button" class="case-next" aria-label="下一个案例"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m5 2 6 6-6 6"/></svg></button>
+                </div>
+              </template>
+            </div>
+          </section>
+          <section id="outlook">
+            <h2 data-en="Looking ahead">展望</h2>
+            <p data-en="In the demo, MoBoT-0.5 finds the drink on the bottom shelf. But when you ask someone to bring you a bottle, you expect it to end up in your hand. We’re exploring three directions to help robots handle a wide range of tasks on their own and interact naturally with people in everyday life.">在前面的演示里，MoBoT-0.5 找到了冷柜底层的薏米水。但你说「帮我拿一瓶」时，任务要等到水递到你手里才算完成。为了让机器人能够全自主完成通用任务，并且自然融入日常的交互环境，我们想沿着三个方向继续探索。</p>
+            <div class="outlook-scenes">
+              <div class="outlook-scene">
+                <img src="assets/images/outlook/manipulation.jpg?v=cb6449aca" width="1254" height="1254" loading="lazy" decoding="async"
+                  alt="轮腿机器人停在打开的冷柜前，伸出机械臂夹取一瓶饮料。" data-alt-en="A wheeled robot reaches into an open refrigerator with a gripper to pick up a bottle." />
+                <div>
+                  <h3 data-en="Mobility and manipulation">移动与操作</h3>
+                  <p class="outlook-quote" data-en="“Could you get me the one in the back?”">「帮我拿后面那瓶吧。」</p>
+                  <p data-en="The best place to see a bottle may be a poor place to reach it. We want the robot to plan its stance and grasp together, leaving room to open the door, shifting sideways to reach past the front row and turning back to hand you the bottle.">能看清瓶子的位置，机械臂未必够得着。我们希望机器人在靠近冷柜时，就为接下来的动作选好站位。先给柜门留出打开的空间，再侧移半步，让夹爪绕过前排的瓶子，稳稳取出后面那一瓶。</p>
+                </div>
+              </div>
+              <div class="outlook-scene">
+                <img src="assets/images/outlook/voice.jpg?v=530b1930c" width="1254" height="1254" loading="lazy" decoding="async"
+                  alt="一位女士抬手示意停下，机器人转向她说话的方向。" data-alt-en="A woman raises her palm as she speaks to the robot facing her." />
+                <div>
+                  <h3 data-en="Mobility and voice interaction">移动与语音交互</h3>
+                  <p class="outlook-quote" data-en="“A little farther back… right there!”">「再往后一点……好，就这儿！」</p>
+                  <p data-en="When we pose for a photo, we often decide on the framing as we go. We want MoBoT-0.5 to turn toward the speaker, stop as soon as it hears “right there” and ask a short question if the direction is unclear. Before taking the picture, it could count down aloud so everyone knows when to look at the camera.">拍合影时，我们常常边看边调整。我们希望 MoBoT-0.5 能循声转向说话的人，听到「就这儿」便停下。听到「往左一点」，它可以先问「是你的左边吗？」等大家站好，再出声倒数，提醒每个人看向镜头。</p>
+                </div>
+              </div>
+              <div class="outlook-scene">
+                <img src="assets/images/outlook/tools.jpg?v=ce20f4d29" width="1254" height="1254" loading="lazy" decoding="async"
+                  alt="机器人驶向会议室，放大镜、计算器和书本分别代表检索、计算与知识库。" data-alt-en="A robot approaches a meeting room. A magnifying glass, calculator and book represent search, calculation and a knowledge base." />
+                <div>
+                  <h3 data-en="Mobility and digital tools">移动与数字工具</h3>
+                  <p class="outlook-quote" data-en="“There are eight of us. Where can we meet in ten minutes?”">「我们有八个人，十分钟后在哪儿开会？」</p>
+                  <p data-en="An empty room might already be booked. We want MoBoT-0.5 to search the booking system, look up room capacities in the building knowledge base and calculate the walk from here. It could then lead everyone to a room that fits the group, is close enough to reach in time and will be free when they arrive.">眼前空着的会议室，下一场会议可能马上就要开始。我们希望 MoBoT-0.5 能检索预订记录，从楼宇知识库查到各个房间的容量，再计算步行时间。这样，它就能带大家去一间坐得下、赶得上、到场时也有空的会议室。</p>
+                </div>
+              </div>
+            </div>
+            <p class="closing-line" data-en="Beyond the boundaries of intelligence as we know it.">探索智能尚未抵达的边界。</p>
+          </section>
+          <section id="citation">
+            <h2 data-en="Citation">Citation</h2>
+            <p><span data-en="If you find MoBoT-0.5 useful in your research, please cite ">如果 MoBoT-0.5 对您的研究有所帮助，欢迎引用</span><a href="#report" data-en="this technical report">这份技术报告</a><span data-en=".">。</span></p>
+            <div class="citation-block">
+              <button type="button" data-copy="mobot-bibtex" data-en="Copy BibTeX">复制 BibTeX</button>
+              <pre><code id="mobot-bibtex" lang="en">@techreport{mobot2026,
+  title       = {{ZYT-MoBoT-0.5}: A Generalist Robot Mobility System},
+  author      = {{ZYT-MoBoT-0.5 Team}},
+  institution = {{ZYT-MoBoT-0.5 Team}},
+  year        = {2026},
+  note        = {Sample citation}
+}</code></pre>
+            </div>
+          </section>
+          <section id="contact">
+            <h2 data-en="Contact us">联系我们</h2>
+            <p data-en="We’re improving MoBoT-0.5 so robots can adapt their plans as conditions change and complete complex tasks on their own. We plan to offer a public API so developers can add navigation to robots in homes, offices, campuses and factories.">卓驭科技将持续改进 MoBoT-0.5，让机器人能随环境变化调整计划，自主完成复杂任务。我们计划向公众开放 API，方便开发者为家庭、办公、园区和工业场景中的机器人接入通用导航能力。</p>
+            <div class="contact-part">
+              <h3 data-en="Model access">模型使用申请</h3>
+              <p data-en="Applications are now open for trial access to MoBoT-0.5 Flash and MoBoT-0.5 Lite:">MoBoT-0.5 Flash、MoBoT-0.5 Lite 现已开放申请试用：</p>
+              <details id="model-access">
+                <summary>
+                  <span data-en="Preview application">预览申请表</span>
+                  <span data-en="Close application">收起申请表</span>
+                </summary>
+                <form id="access-preview" method="dialog" autocomplete="off">
+                  <p class="contact-note" data-en="Use sample details only. This preview does not send or save your entries.">请使用示例信息。模拟提交不会发送或保存填写内容。</p>
+                  <label><span data-en="Organization">所在机构</span><input required value="Example Lab" maxlength="100"/></label>
+                  <label><span data-en="Email">联系邮箱</span><input type="email" required value="researcher@example.org" maxlength="160"/></label>
+                  <label><span data-en="Phone number (optional)">电话号码（选填）</span><input type="tel" placeholder="+86 1XX XXXX XXXX" maxlength="32"/></label>
+                  <label><span data-en="WeChat ID (optional)">微信号（选填）</span><input type="text" placeholder="example_wechat" maxlength="64" autocapitalize="none" spellcheck="false"/></label>
+                  <label><span data-en="Model">申请模型</span>
+                    <select>
+                      <option value="flash">MoBoT-0.5 Flash</option>
+                      <option value="lite">MoBoT-0.5 Lite</option>
+                      <option value="both">MoBoT-0.5 Flash + Lite</option>
+                    </select>
+                  </label>
+                  <label><span data-en="Task and environment">任务与使用场景</span>
+                    <textarea required rows="3" maxlength="600" data-en="Test whether a robot can find an available meeting room for eight people in an unfamiliar office.">在陌生办公楼中，测试机器人能否找到一间可容纳八人的空会议室。</textarea>
+                  </label>
+                  <button type="submit" data-en="Simulate submission">模拟提交</button>
+                  <div role="status"><span hidden data-en="Preview complete. No application was sent.">模拟提交完成，未发送实际申请。</span></div>
+                </form>
+              </details>
+            </div>
+            <div class="contact-part">
+              <h3 data-en="Partnerships">合作咨询</h3>
+              <p data-en="We welcome inquiries from robot manufacturers, businesses and developers. Tell us what you’d like your robot to do. We can explore how to integrate MoBoT-0.5 into your system, test it in the field or build a new product together.">欢迎机器人厂商、行业客户和开发者来信，聊聊您希望机器人解决的问题。我们可以一起探讨 MoBoT-0.5 的接入方案，在真实场景中验证效果，或共同开发新产品。</p>
+              <div class="contact-row">
+                <a id="contact-address" href="mailto:embodied.ai@zyt.com">embodied.ai@zyt.com</a>
+                <button type="button" class="contact-copy" data-copy="contact-address">
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><use href="#copy-icon"/></svg>
+                  <span data-en="Copy email">复制邮箱</span>
+                </button>
+              </div>
+            </div>
+            <span id="copy-status" role="status"></span>
+          </section>
+        </article>
+      </div>
+    </main>
+    <footer>
+      <a href="#top" data-en="Back to top ↑">回到顶部 ↑</a>
+    </footer>
+    <dialog id="task-detail" aria-labelledby="task-name" aria-describedby="task-instruction">
+      <div class="task-caption">
+        <strong id="task-name" tabindex="-1" autofocus></strong>
+        <div class="task-pager">
+          <button type="button" class="task-prev" aria-label="上一条视频">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 2 4 8l6 6"/></svg>
+          </button>
+          <span class="task-count" aria-live="polite" aria-atomic="true"></span>
+          <button type="button" class="task-next" aria-label="下一条视频">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 2 6 6-6 6"/></svg>
+          </button>
+        </div>
+        <button type="button" class="task-close" aria-label="关闭视频">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13"/></svg>
+        </button>
+      </div>
+      <p id="task-instruction"></p>
+    </dialog>
+  </body>
+</html>

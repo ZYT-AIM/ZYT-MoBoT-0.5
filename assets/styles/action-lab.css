@@ -1,0 +1,175 @@
+/* Action study. Keep the figure width and typography aligned with the adjacent atlas. */
+.al, .al-modal {
+  --fog:var(--panel);
+  font:14px/1.55 var(--ui);
+  font-variant-numeric:tabular-nums;
+  color:var(--ink);
+}
+.al { container-type:inline-size; }
+.al [hidden] { display:none !important; }
+.al-icon { width:1.23em; height:1.23em; stroke-linecap:round; stroke-linejoin:round; }
+.al button, .al a { -webkit-tap-highlight-color:transparent; }
+.al button[aria-pressed=true] { font-weight:600; color:var(--green); }
+.al-art { width:100%; height:auto; display:block; stroke:none; stroke-width:1; }
+/* Source illustrations follow the black line work of the control diagrams. */
+.al-side {
+  display:grid; place-items:center;
+  background:var(--paper);
+  padding:8px; color:var(--muted);
+}
+.al-round, .al-expand, .al-video {
+  display:inline-flex; align-items:center; justify-content:center; gap:7px;
+}
+.al-art { height:100%; min-height:0; }
+.al-side [data-lane] {
+  --floor:#fff; --edge:#ececec; --side:#ddd;
+  cursor:pointer; user-select:none; -webkit-tap-highlight-color:transparent;
+}
+.al-side [data-lane]:is(:hover,:focus-visible,[aria-pressed=true]) {
+  --floor:#d9eee5; --edge:#afd8c5; --side:#86bfa5; color:var(--green);
+}
+:root[data-theme="dark"] .al-side {
+  --wall:var(--panel); --wall-side:var(--hover); --foliage:var(--green-soft);
+}
+:root[data-theme="dark"] .al-side [data-lane] {
+  --floor:#242b2e; --edge:#343d40; --side:#495456;
+}
+:root[data-theme="dark"] .al-side [data-lane]:is(:hover,:focus-visible,[aria-pressed=true]) {
+  --floor:#204b44; --edge:#286356; --side:#357969;
+}
+.al-art text { font:550 17px var(--ui); fill:currentColor; }
+.al-art:lang(en) text { font-size:15px; }
+.al-art [aria-pressed=true] text { font-weight:700; }
+.al-art [role=button]:focus { outline:none; }
+.al-art [role=button]:focus-visible .al-focus { stroke:currentColor; stroke-width:2; }
+.al-compact { display:none; }
+.al-drawing, .al-compact svg { transition:transform .2s; }
+@media (hover:hover) {
+  .al-side [data-lane]:hover :is(.al-drawing,svg) { transform:translateY(-3px); }
+}
+.al-compact button { flex:1; font-weight:500; }
+.al-compact svg { display:block; width:100%; height:clamp(63px,19cqw,100px); margin:0 0 5px; }
+.al-screen { position:relative; aspect-ratio:16/9; border-radius:10px; overflow:hidden; background:var(--fog); }
+.al-screen :is(img,video) { position:absolute; width:100%; height:100%; object-fit:contain; inset:0; }
+.al-screen video { background:var(--fog); }
+.al-expand, .al-video {
+  position:absolute; z-index:1; width:34px; height:34px; border-radius:50%;
+  background:#141414b3; color:white; backdrop-filter:blur(8px);
+}
+.al-expand { top:12px; right:12px; }
+.al-video { bottom:12px; right:12px; }
+.al-screen button:hover { background:#121212; color:white; }
+/* Match the two preview sizes while preserving each full recording in the dialog. */
+.al-pair {
+  --inset:10px;
+  --control:34px;
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:clamp(14px,3.4cqw,24px);
+  text-align:left;
+}
+#field-atlas[data-lane-index="0"] { background:var(--paper); isolation:isolate; }
+#action-sources .al-screen { aspect-ratio:1; }
+@container (min-width:520px) {
+  /* Center the square previews in the same media row as the tours. */
+  .al-recording { display:grid; grid-template-rows:var(--stage) auto; align-content:start; }
+  .al-recording .al-screen { align-self:center; width:100%; }
+}
+#action-sources .al-screen button { backdrop-filter:none; }
+/* Keep the trajectory overlay clear in robot recordings. */
+.al-pair .al-screen button { width:var(--control); height:var(--control); right:var(--inset); }
+.al-pair .al-expand { top:var(--inset); }
+.al-pair .al-video { bottom:var(--inset); }
+.al-pair .al-recording:first-child .al-expand { left:var(--inset); right:auto; }
+.al-pair .al-recording:first-child .al-video {
+  inset:var(--inset) auto auto calc(var(--inset) + var(--control) + 6px);
+}
+/* Leave the pedestrian visible between the controls in the square crop. */
+.al-pair .al-recording:first-child .al-follow .al-video { left:auto; right:var(--inset); }
+.al-pair .al-screen :is(img,video) { object-fit:cover; }
+.al-copy {
+  display:grid;
+  grid-template-columns:1fr auto;
+  align-items:center;
+  gap:6px;
+  margin-top:14px;
+  font:14px/1.65 var(--ui);
+  color:var(--muted);
+  text-wrap:pretty;
+}
+.al-copy strong { font-size:16px; font-weight:600; color:var(--ink); }
+.al-copy > span { grid-area:2/1/3/-1; }
+.al-copy > button { grid-area:1/2; font-size:12px; }
+.al-rig { display:flex; align-items:center; gap:3px; color:var(--green); }
+.al-rig .al-icon path { transform:rotate(-45deg); transform-origin:center; }
+.al-rig:hover { color:var(--green-dark); text-decoration:underline; text-underline-offset:3px; }
+@container (max-width:519px) {
+  .al-pair { --inset:6px; --control:30px; grid-template-columns:minmax(0,1fr); gap:18px; }
+  .al-recording { display:grid; grid-template-columns:48% minmax(0,1fr); gap:4cqw; align-items:center; }
+  .al-recording + .al-recording { border-top:1px solid var(--line); padding-top:18px; }
+  .al-pair .al-copy { margin:0; display:flex; flex-direction:column; align-items:start; gap:4px; font-size:clamp(12px,3.7cqw,14px); line-height:1.55; }
+  .al-copy strong { font-size:15px; }
+  .al-copy .al-rig { min-height:28px; }
+}
+/* Show the forward view of C01 in the square tile and both views in the dialog. */
+.al-pair .al-dual :is(img,video) { object-position:left center; }
+.al-track {
+  position:absolute;
+  bottom:var(--inset);
+  left:var(--inset);
+  width:clamp(42px,10cqw,66px);
+  height:auto;
+  border-radius:8px;
+  pointer-events:none;
+  background:#10232380;
+  stroke:#fff;
+  stroke-width:3;
+  stroke-linejoin:round;
+  stroke-linecap:round;
+}
+.al-track circle { fill:var(--green); stroke-width:3.5; }
+.al-routes {
+  grid-area:1/2;
+  display:flex;
+  align-items:center;
+  margin:-6px -6px -6px 0;
+  font-size:12px;
+  color:var(--green);
+}
+.al-routes button {
+  display:grid;
+  place-items:center;
+  width:30px;
+  height:30px;
+  border-radius:50%;
+}
+.al-routes button:hover { background:var(--green-soft); }
+.al-routes button:first-child svg { transform:rotate(180deg); }
+.al-route-name { min-width:5em; text-align:center; white-space:nowrap; }
+@container (max-width:519px) {
+  .al-routes { margin:-2px -6px -2px; }
+  .al-routes button { width:26px; }
+}
+.al-compact button {
+  color:var(--muted); padding:5px 0; border-bottom:1.5px solid transparent; line-height:1.4;
+}
+.al .al-compact [aria-pressed=true] { border-color:currentColor; }
+.al-round { flex:none; width:34px; height:34px; background:var(--fog); border-radius:50%; color:var(--green); }
+.al-round:hover { color:var(--on-green); background:var(--green); }
+.al-modal { padding:14px 18px 18px; border-radius:16px; width:min(94vw,1550px); max-width:94vw; max-height:94dvh; }
+.al-modal::backdrop { background:#141414b8; }
+.al-modal > div:first-child { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+.al-modal .al-expanded { overflow:auto; max-height:calc(92dvh - 74px); }
+.al-expanded :is(img,video) { width:100%; height:auto; max-height:calc(92dvh - 74px); display:block; object-fit:contain; margin:auto; }
+.al-expanded img { cursor:zoom-in; }
+.al-expanded img.al-zoom { cursor:zoom-out; width:max(1600px,150%); max-width:none; max-height:none; }
+
+@container (max-width:590px) {
+  .al-screen { border-radius:9px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .al-drawing, .al-compact svg { transition:none; }
+}
+@media (max-width:700px) {
+  .al-modal { padding-inline:10px; font-size:12px; }
+}
