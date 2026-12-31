@@ -3634,8 +3634,7 @@ dialog p {
   #citation pre { clear: both; }
 }
 
-/* Contact details and the local model-access preview. */
-#contact .contact-note { color: var(--muted); font: 14px/1.6 var(--ui); margin: 12px 0 0; }
+/* Contact details and model access. */
 #contact > .contact-part {
   border-top: 1px solid var(--line);
   padding-top: 24px;
@@ -3651,7 +3650,7 @@ dialog p {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.contact-copy, #access-preview button, #model-access summary {
+.contact-copy, #model-access {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -3663,42 +3662,8 @@ dialog p {
 .contact-copy { background: var(--chip); }
 .contact-copy:hover { background: var(--hover); }
 .contact-copy svg { width: 16px; height: 16px; }
-#model-access { margin-top: 16px; }
-#model-access summary, #access-preview button { background: var(--green); color: var(--on-green); list-style: none; }
-#model-access summary:hover, #access-preview button:hover { background: var(--green-dark); }
-#model-access summary::-webkit-details-marker { display: none; }
-#model-access summary::after { content: '+'; width: 14px; text-align: center; font-size: 17px; line-height: 1; }
-#model-access[open] summary::after { content: '−'; }
-#model-access:not([open]) summary span:last-child, #model-access[open] summary span:first-child { display: none; }
-#access-preview {
-  scroll-margin-top: calc(var(--sticky-height) + 72px);
-  margin-top: 16px;
-  padding: 20px;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0,1fr));
-  gap: 16px;
-  background: var(--panel);
-  border-radius: 9px;
-  font: 14px/1.5 var(--ui);
-}
-#access-preview > * { grid-column: 1 / -1; }
-#access-preview label:has(input) { grid-column: auto; }
-#contact #access-preview p { margin: 0; }
-#access-preview label { display: grid; gap: 5px; min-width: 0; }
-#access-preview :is(input, select, textarea) {
-  padding: 9px 10px;
-  width: 100%;
-  min-width: 0;
-  background: var(--paper);
-  border: 1px solid var(--panel-border);
-  border-radius: 5px;
-  color: var(--ink);
-  font: 16px/1.5 var(--ui);
-  resize: vertical;
-}
-#access-preview :is(input, textarea)::placeholder { color: var(--muted); opacity: 1; }
-#access-preview button { justify-self: start; }
-#access-preview [role=status]:has([hidden]) { display: none; }
+#model-access { margin-top: 16px; background: var(--green); color: var(--on-green); text-decoration: none; }
+#model-access:hover { background: var(--green-dark); }
 #copy-status:not(:empty) {
   position: fixed;
   bottom: 24px;
@@ -3714,6 +3679,5 @@ dialog p {
   max-width: 90vw;
 }
 @media (max-width: 550px) {
-  #access-preview { grid-template-columns: minmax(0,1fr); padding: 14px; }
   #contact h3 { font-size: 19px; }
 }

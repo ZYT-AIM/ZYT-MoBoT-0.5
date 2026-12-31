@@ -511,15 +511,6 @@ $$('[data-lang]').forEach(
 );
 render();
 
-// This is a local preview. The form has no named fields or submission endpoint.
-const accessPreview = $('#access-preview');
-const previewStatus = accessPreview.querySelector('[role=status] span');
-accessPreview.oninput = () => { previewStatus.hidden = true; };
-accessPreview.onsubmit = (event) => {
-  event.preventDefault();
-  previewStatus.hidden = false;
-};
-
 const copyStatus = $('#copy-status');
 let copyTimer;
 for (const button of $$('button[data-copy]')) {

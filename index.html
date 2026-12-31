@@ -54,11 +54,11 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="assets/styles/style.css?v=5483346b3" />
+    <link rel="stylesheet" href="assets/styles/style.css?v=b211d95c8" />
     <link rel="stylesheet" href="assets/styles/action-lab.css?v=b6a0c3917" />
     <link rel="stylesheet" href="assets/styles/navdata.css?v=31d68ba6c" />
     <script defer src="assets/scripts/snapshot.js?v=617b11c46"></script>
-    <script defer src="assets/scripts/app.js?v=ee1a415cf"></script>
+    <script defer src="assets/scripts/app.js?v=e6b7d0747"></script>
     <script defer src="assets/vendor/three.min.js?v=561da64db"></script>
     <script defer src="assets/scripts/robot.js?v=c565cd2d1"></script>
     <script defer src="assets/scripts/action-chunks.js?v=7d351b0ca"></script>
@@ -104,7 +104,7 @@
           </svg>
         </button>
       </div>
-      <a class="api-trial" href="#access-preview" data-en="Try the API">申请试用api</a>
+      <a class="api-trial" href="https://zyt.feishu.cn/share/base/form/shrcnW3G0gyRc1JMHeM9FLIj7We" data-en="Try the API">申请试用 API</a>
     </header>
     <main id="opening">
       <div id="report" class="report-intro">
@@ -1532,31 +1532,8 @@
             <p data-en="We’re improving MoBoT-0.5 so robots can adapt their plans as conditions change and complete complex tasks on their own. We plan to offer a public API so developers can add navigation to robots in homes, offices, campuses and factories.">卓驭科技将持续改进 MoBoT-0.5，让机器人能随环境变化调整计划，自主完成复杂任务。我们计划向公众开放 API，方便开发者为家庭、办公、园区和工业场景中的机器人接入通用导航能力。</p>
             <div class="contact-part">
               <h3 data-en="Model access">模型使用申请</h3>
-              <p data-en="Applications are now open for trial access to MoBoT-0.5 Flash and MoBoT-0.5 Lite:">MoBoT-0.5 Flash、MoBoT-0.5 Lite 现已开放申请试用：</p>
-              <details id="model-access">
-                <summary>
-                  <span data-en="Preview application">预览申请表</span>
-                  <span data-en="Close application">收起申请表</span>
-                </summary>
-                <form id="access-preview" method="dialog" autocomplete="off">
-                  <label><span data-en="Organization">所在机构</span><input required value="Example Lab" maxlength="100"/></label>
-                  <label><span data-en="Email">联系邮箱</span><input type="email" required value="researcher@example.org" maxlength="160"/></label>
-                  <label><span data-en="Phone number (optional)">电话号码（选填）</span><input type="tel" placeholder="+86 1XX XXXX XXXX" maxlength="32"/></label>
-                  <label><span data-en="WeChat ID (optional)">微信号（选填）</span><input type="text" placeholder="example_wechat" maxlength="64" autocapitalize="none" spellcheck="false"/></label>
-                  <label><span data-en="Model">申请模型</span>
-                    <select>
-                      <option value="flash">MoBoT-0.5 Flash</option>
-                      <option value="lite">MoBoT-0.5 Lite</option>
-                      <option value="both">MoBoT-0.5 Flash + Lite</option>
-                    </select>
-                  </label>
-                  <label><span data-en="Task and environment">任务与使用场景</span>
-                    <textarea required rows="3" maxlength="600" data-en="Test whether a robot can find an available meeting room for eight people in an unfamiliar office.">在陌生办公楼中，测试机器人能否找到一间可容纳八人的空会议室。</textarea>
-                  </label>
-                  <button type="submit" data-en="Submit">提交</button>
-                  <div role="status"><span hidden data-en="Applications are not open yet.">提交入口暂未开放。</span></div>
-                </form>
-              </details>
+              <p id="access-preview" data-en="Applications are now open for trial access to MoBoT-0.5 Flash and MoBoT-0.5 Lite:">MoBoT-0.5 Flash、MoBoT-0.5 Lite 现已开放申请试用：</p>
+              <a id="model-access" href="https://zyt.feishu.cn/share/base/form/shrcnW3G0gyRc1JMHeM9FLIj7We" data-en="Apply for access">申请试用</a>
             </div>
             <div class="contact-part">
               <h3 data-en="Partnerships">合作咨询</h3>
